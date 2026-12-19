@@ -159,7 +159,7 @@ h3.org{color:var(--orange)!important}
     <div class="row"><button class="go big" data-act="start">New run</button> <span class="help" id="bestLine"></span></div>
   </div>
   <div class="box help">
-    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop (max 1 per pilot): a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader, and anyone can buy <b class="mg">hexes</b> to sabotage a rival (Firewall and Decoy modules defend).<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
+    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4: 1 less if it was close, 1 more if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop (max 1 per pilot): a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader, and anyone can buy <b class="mg">hexes</b> to sabotage a rival (Firewall and Decoy modules defend).<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
     Each hand scores <b class="cy">Thrust</b> × <b class="mg">Overclock</b>. Then the modules on your ship fire in order, slot 1 to 6, so <b>placement matters</b>: multipliers hit harder late, some modules boost their neighbours, and a Mirror copies the one to its right. You only get <b>6 slots</b>, so keep your best.
   </div>
   <details class="box"><summary>▶ HAND TABLE</summary><table id="handTable" style="margin-top:8px"></table></details>
@@ -243,7 +243,7 @@ const SHOP_SECS = 45, PLAY_SECS = 60;      // phase timers
 const HULL = 20, SOLO_HULL = 10, ROUNDS = 8; // HULL is for duels (Phase 3); the solo run uses SOLO_HULL and lasts 8 rounds
 const TARGETS = [900, 1700, 2500, 3600, 4800, 6300, 8000, 10000]; // solo score target per round
 const DMG_BY_ROUND = [2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5]; // hull lost by the duel loser / for missing a solo target (round 7+ = 4)
-const DMG_DOUBLE = 1, DMG_CAP = 6;         // +1 if the winner (or solo target) was at least double your score; never more than 6
+const DMG_DOUBLE = 1, DMG_CAP = 6, DMG_GRAZE = 0.8, DMG_MIN = 1;   // close loss (80%+ of the winner's score): 1 less damage, never below 1         // +1 if the winner (or solo target) was at least double your score; never more than 6
 const START_MONEY = 6, BASE_INCOME = 5, WIN_BONUS = 1;
 const INTEREST_STEP = 5, INTEREST_CAP = 5; // $1 per $5 held at payday, max $5
 const REROLL_COST = 2, SELL_FRAC = 0.5;
@@ -426,7 +426,8 @@ function bestPlay(hand,grid,ctx){
 const targetFor=round=>TARGETS[Math.min(round,TARGETS.length)-1];
 function damage(round,score,target){
   if(score>=target) return 0;
-  let d=DMG_BY_ROUND[Math.min(round,DMG_BY_ROUND.length)-1]; if(target>=2*score) d+=DMG_DOUBLE;
+  let d=DMG_BY_ROUND[Math.min(round,DMG_BY_ROUND.length)-1];
+  if(score>=DMG_GRAZE*target) d=Math.max(DMG_MIN,d-1); else if(target>=2*score) d+=DMG_DOUBLE;
   return Math.min(DMG_CAP,d);
 }
 const countMod=(grid,k)=>grid.filter(g=>g&&g.k===k).length;
@@ -732,7 +733,7 @@ function onReveal(R){
     const oppName=opp==null?`Ghost <small class="help">(copy of ${pname(mine.ghostOf)})</small>`:pname(opp);
     $('resHead').innerHTML=`ROUND ${R.n}: `+(won?'<span class="pos">VICTORY</span>':mine.win==null?'<span class="yel">DRAW</span>':'<span class="neg">DEFEAT</span>');
     html+=`<div class="vsbig"><span class="yel">${fmt(my)}</span> <span class="help">you</span><br><span class="help">vs</span><br><span class="${won?'':'neg'}">${fmt(their)}</span> <span class="help">${oppName}</span></div>`;
-    if(dmg) html+=`<div class="neg">Hull −${dmg}${their>=2*my?' <small class="help">(doubled: +1)</small>':''} → ${me.hull} left</div>`;
+    if(dmg) html+=`<div class="neg">Hull −${dmg}${their>=2*my?' <small class="help">(doubled: +1)</small>':my>=DMG_GRAZE*their?' <small class="help">(close call: −1)</small>':''} → ${me.hull} left</div>`;
     if(me.alive===false) html+=`<div class="neg blink" style="font-family:var(--pixel);font-size:12px;margin:6px 0">SHIP DESTROYED</div>`;
   } else $('resHead').textContent=`ROUND ${R.n}`;
   const bt=room.bounty; if(bt&&bt.n===R.n) html+=`<div style="margin-top:6px" class="yel">BOUNTY: ${BOUNTIES[bt.k].d(bt)} · ${bt.claimed?`claimed by ${bt.claimed.id===ME?'<b class="pos">YOU</b>':esc(bt.claimed.name)} (+$${bt.pay})`:'unclaimed'}</div>`;
@@ -1204,7 +1205,7 @@ function endRound(){
   const dead=RUN.hull<=0, last=RUN.round>=ROUNDS;
   $('resHead').innerHTML=`ROUND ${RUN.round}: `+(won?'<span class="pos">TARGET CLEARED</span>':'<span class="neg">MISSED</span>');
   $('resBody').innerHTML=`Score <b class="yel">${fmt(G.score)}</b> / ${fmt(target)}${G.auto?' <small class="help">(timer auto-played)</small>':''}<br>
-    ${won?'':`<span class="neg">Hull −${dmg}</span>${target>=2*G.score?' <small class="help">(under half the target: +1)</small>':''} → ${RUN.hull} left<br>`}
+    ${won?'':`<span class="neg">Hull −${dmg}</span>${target>=2*G.score?' <small class="help">(under half the target: +1)</small>':G.score>=DMG_GRAZE*target?' <small class="help">(close: −1)</small>':''} → ${RUN.hull} left<br>`}
     <table class="hist" style="margin:8px 0">${G.log.map((h,i)=>`<tr><td>${i+1}. ${h.name}</td><td class="r"><span class="cy">${h.thrust}</span>×<span class="mg">${fmtO(h.oc)}</span></td><td class="r yel">${fmt(h.total)}</td></tr>`).join('')}</table>
     ${dead||last?'':`<div class="help">PAYDAY: base $${pay.base}${pay.win?` + win $${pay.win}`:''} + interest $${pay.interest}${pay.salvage?` + salvage $${pay.salvage}`:''}${pay.bounty?` + hunter $${pay.bounty}`:''}${pay.wanted?` + bounty $${pay.wanted}`:''}${pay.ship?` + ship $${pay.ship}`:''} = <b class="yel">+$${pay.total}</b> (you have $${RUN.money})</div>`}`;
   $('nextBtn').textContent=dead||last?'See results ▶':'To the shop ▶';
@@ -1297,7 +1298,7 @@ function renderShop(){
       <div class="row"><button data-act="sell">Scrap +$${scrapValue(s,RUN.cls)}</button><span class="help">Tap another slot to move or swap. Blue = neighbours.</span></div>
       ${RUN.duel?`<div class="row" style="margin-top:6px"><button data-act="lp" data-d="-1">−</button><b class="yel">$${RUN.listPrice||s.paid}</b><button data-act="lp" data-d="1">+</button><button data-act="list" style="border-color:var(--cyan);color:var(--cyan)">List on dock</button></div>`:''}`;
   } else $('selBox').innerHTML=`<h3>${RUN.cls?CLASSES[RUN.cls].n:'Your ship'} <small>deck ${RUN.deck.length} cards</small></h3><div class="help">${RUN.flash?`<span class="cy">${RUN.flash}</span><br>`:''}${RUN.cls?`<span class="yel">${CLASSES[RUN.cls].d}</span><br>`:''}You have ${RUN.grid.length} slots; modules fire in order 1→${RUN.grid.length}. Tap a module to inspect, sell or move it.
-    ${RUN.duel?`Round ${RUN.round}: your rival is drawn when everyone launches. Losing costs ${DMG_BY_ROUND[Math.min(RUN.round,DMG_BY_ROUND.length)-1]} hull (+1 if doubled).`:`Round ${RUN.round} target: <b class="yel">${fmt(targetFor(RUN.round))}</b>.`}</div>`;
+    ${RUN.duel?`Round ${RUN.round}: your rival is drawn when everyone launches. Losing costs ${DMG_BY_ROUND[Math.min(RUN.round,DMG_BY_ROUND.length)-1]} hull (−1 if it's close, +1 if doubled).`:`Round ${RUN.round} target: <b class="yel">${fmt(targetFor(RUN.round))}</b>.`}</div>`;
   const pool=poolNow();
   $('offers').innerHTML=RUN.shop.mods.map((k,i)=>{ if(!k) return `<div class="offer sold">BOUGHT</div>`; const m=MODS[k], left=pool[k]||0;
     if(!left) return `<div class="offer sold">${m.n}<br>SOLD OUT</div>`;

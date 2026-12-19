@@ -107,7 +107,7 @@ function match(N,opts={}){
     const pairs=pairUp(al.map(b=>b.id),met), ghostFor=a=>{ const o=al.filter(x=>x.id!==a); const f=pick(o); return {from:f.id,score:prevScores[f.id]!=null?prevScores[f.id]:scores[f.id]}; };
     const res=resolveDuels(r,pairs,scores,ghostFor);
     for(const d of res){ met[meetKey(d.a,d.b)]=(met[meetKey(d.a,d.b)]||0)+1; ev.duels++; if(d.b==null) ev.ghost++;
-      const hi=Math.max(d.sa,d.sb), lo=Math.min(d.sa,d.sb); if(lo>0&&hi>=3*lo) ev.blowout3++; if(d.dmgA===DMG_CAP||d.dmgB===DMG_CAP) ev.capped++;
+      const hi=Math.max(d.sa,d.sb), lo=Math.min(d.sa,d.sb); if(lo>0&&hi>=3*lo) ev.blowout3++; if(d.dmgA===DMG_CAP||d.dmgB===DMG_CAP) ev.capped++; if(lo>0&&lo>=0.8*hi) ev.close=(ev.close||0)+1; ev.dmg=(ev.dmg||0)+d.dmgA+d.dmgB;
       for(const [id,dm,won] of [[d.a,d.dmgA,d.win===d.a],[d.b,d.dmgB,d.win===d.b]]){ if(id==null) continue; const b=bots.find(x=>x.id===id);
         b.hull=Math.max(0,b.hull-dm); if(won) b.wins++; onRoundEnd(b.grid,won);
         const my=scores[id], th=id===d.a?d.sb:d.sa; const p=payday(b.grid,b.money,won,b._hands,won&&my>=2*th,b.cls); b.money+=p.total;

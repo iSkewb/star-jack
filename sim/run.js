@@ -10,7 +10,7 @@ const {chromium}=require('playwright-core');  // run from a folder where playwri
     const agg={matches:M,N}, by=(key)=>{ const o={}; for(const e of evs) for(const b of e.bots){ const k=b[key]; o[k]=o[k]||{n:0,win:0,place:0}; o[k].n++; o[k].win+=b.place===1; o[k].place+=b.place; }
       for(const k in o) o[k]={n:o[k].n,winPct:Math.round(100*o[k].win/o[k].n),avgPlace:+(o[k].place/o[k].n).toFixed(2)}; return o; };
     const avg=f=>+(evs.reduce((a,e)=>a+f(e),0)/M).toFixed(2), sum=f=>evs.reduce((a,e)=>a+f(e),0);
-    agg.rounds=avg(e=>e.rounds); agg.minutes=avg(e=>e.secs/60); agg.firstOut=avg(e=>e.firstOut); agg.spectateRoundsPerPlayer=avg(e=>e.spectateRounds);
+    agg.rounds=avg(e=>e.rounds); agg.closePct=Math.round(100*sum(e=>e.close||0)/sum(e=>e.duels)); agg.dmgPerDuel=+(sum(e=>e.dmg||0)/sum(e=>e.duels)).toFixed(2); agg.minutes=avg(e=>e.secs/60); agg.firstOut=avg(e=>e.firstOut); agg.spectateRoundsPerPlayer=avg(e=>e.spectateRounds);
     agg.blowout3Pct=Math.round(100*sum(e=>e.blowout3)/sum(e=>e.duels)); agg.cappedPct=Math.round(100*sum(e=>e.capped)/sum(e=>e.duels));
     agg.leader5WinsPct=Math.round(100*evs.filter(e=>e.leader5&&e.leader5===e.winner).length/evs.filter(e=>e.leader5).length);
     agg.byArch=by('arch'); agg.byClass=by('cls');
