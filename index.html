@@ -47,6 +47,7 @@ details summary::-webkit-details-marker{display:none}
 
 /* ---- run ---- */
 #run{max-width:860px;margin:0 auto;padding:0 6px 16px}
+#shopPane{width:min(100%,460px)}
 header{display:flex;gap:12px;align-items:center;justify-content:center;padding:9px 6px;border-bottom:2px solid var(--line);font-size:8px;flex-wrap:wrap;color:var(--muted);background:#000}
 header b{color:var(--yellow);font-size:12px}
 #hullBar{display:inline-flex;gap:2px;vertical-align:middle}#hullBar i{width:5px;height:12px;background:var(--line);display:inline-block}#hullBar i.gone{background:#2a0000;outline:1px solid #600}
@@ -59,7 +60,7 @@ header b{color:var(--yellow);font-size:12px}
 .cell .gv{position:absolute;bottom:2px;right:3px;font:7px var(--pixel);color:var(--cyan)}
 .cell.swap{border-color:var(--red);border-style:dashed}
 .cell{width:var(--gw);height:var(--gw);background:#000;border:2px solid #143d0d;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;padding:2px}
-.cell img.px{width:58%;height:auto}
+.cell img.px{width:50%;height:auto}
 .cell .nm{font-size:calc(var(--gw)*.17);line-height:.9;text-align:center;color:var(--muted);max-height:2em;overflow:hidden}
 #run.playing .cell .nm{display:none}#run.playing .cell img.px{width:72%}
 .cell .ord{position:absolute;top:1px;left:3px;font:7px var(--pixel);color:#2f5f28}
@@ -125,6 +126,28 @@ h3.org{color:var(--orange)!important}
 #leftCol{display:flex;flex-direction:column;gap:10px;width:calc(var(--gw)*3 + 22px)}#leftCol #selBox{margin:0}
 #run.playing #leftCol{width:auto}
 .fold summary small{font-family:var(--term);font-size:16px;color:var(--muted)}
+@media (min-width:1100px){
+  #run{max-width:1420px} #top{flex-wrap:nowrap;gap:16px} :root{--gw:96px}
+  #shopPane{width:500px} #side{width:360px} #side:empty{display:none}
+  .offers#offers{grid-template-columns:1fr 1fr}
+}
+/* module cards: rarity = border colour, type = coloured corner tab */
+.mcard{display:flex;flex-direction:column;gap:3px;text-align:left;padding:6px 7px;min-height:0;font-family:var(--term);font-size:17px;line-height:1.05;position:relative;border-width:2px}
+.mcard.rc{border-color:#5a7a55}.mcard.ru{border-color:var(--cyan)}.mcard.rr{border-color:var(--yellow)}.mcard.rL{border-color:var(--orange);background:#120800}
+.mcard .mtop{display:flex;justify-content:space-between;align-items:flex-start}
+.mcard .spr img.px{width:40px;height:40px}
+.mcard b.n{font-family:var(--pixel);font-size:8px;line-height:1.35;color:var(--white)}
+.mcard .tag{font-size:19px;color:var(--text);min-height:20px}.mcard .tag small{font-size:14px;margin-left:2px}
+.mcard .tag img.px,.cell .nm img.px{width:16px;height:16px;vertical-align:-2px}
+.mcard .pr{font-family:var(--pixel);font-size:12px;color:var(--yellow)}
+.mcard .mfoot{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.mcard .pips{color:var(--line);letter-spacing:1px;font-size:11px}
+.mcard.t-engine::after,.mcard.t-fuel::after,.mcard.t-sensor::after,.mcard.t-cargo::after{content:'';position:absolute;top:0;left:0;width:10px;height:10px}
+.t-engine::after{background:var(--red)}.t-fuel::after{background:var(--orange)}.t-sensor::after{background:var(--cyan)}.t-cargo::after{background:#8c8c8c}
+.mcard.big{width:170px;flex:none;cursor:default}.legrow{display:flex;gap:8px;align-items:flex-start}.legrow .help{font-size:17px}
+@media (hover:hover){ button.mcard:hover:not(:disabled){background:#111;color:var(--text);transform:translateY(-2px)} }
+.cell.rr{border-color:#665500}.cell.rL{border-color:#663300}
+.cell .nm{font-size:13px;line-height:1.1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:94%;display:block}.cell .nm small{font-size:11px}.cell .nm img.px{width:13px;height:13px}
 #pickCards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
 @media (hover:none){ #keys{display:none} }
 </style>
@@ -135,7 +158,7 @@ h3.org{color:var(--orange)!important}
 
 <div id="lobby">
   <h1>STAR JACK</h1>
-  <div class="sub">POKER IN DEEP SPACE<br><span class="help" style="font-family:var(--term);font-size:18px">Phase 6 · auctions, bounties, rival boss, hexes</span> <span class="blink">_</span></div>
+  <div class="sub">POKER IN DEEP SPACE <span class="blink">_</span></div>
   <div class="suits"><img class="px" data-spr="ore"><img class="px" data-spr="ice"><img class="px" data-spr="crystal"><img class="px" data-spr="helium"></div>
   <div id="modeNote" class="note" style="display:none"></div>
   <div class="box">
@@ -158,10 +181,10 @@ h3.org{color:var(--orange)!important}
     <div class="row">Timers <button data-act="timer" id="timerBtn"></button> <span class="help" id="timerHelp"></span></div><br>
     <div class="row"><button class="go big" data-act="start">New run</button> <span class="help" id="bestLine"></span></div>
   </div>
-  <div class="box help">
+  <details class="box help"><summary>▶ HOW TO PLAY <small>· <a href="https://iskewb.github.io/game-night/guides/star-jack.html" target="_blank" rel="noopener" style="color:var(--cyan)">full guide</a></small></summary><div style="margin-top:8px">
     Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4: 1 less if it was close, 1 more if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop (max 1 per pilot): a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader, and anyone can buy <b class="mg">hexes</b> to sabotage a rival (Firewall and Decoy modules defend).<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
     Each hand scores <b class="cy">Thrust</b> × <b class="mg">Overclock</b>. Then the modules on your ship fire in order, slot 1 to 6, so <b>placement matters</b>: multipliers hit harder late, some modules boost their neighbours, and a Mirror copies the one to its right. You only get <b>6 slots</b>, so keep your best.
-  </div>
+  </div></details>
   <details class="box"><summary>▶ HAND TABLE</summary><table id="handTable" style="margin-top:8px"></table></details>
   <details class="box"><summary>▶ MODULE CATALOG</summary><table class="cat" id="catalog" style="margin-top:8px"></table></details>
 </div>
@@ -180,12 +203,8 @@ h3.org{color:var(--orange)!important}
   <div id="prog"><div style="width:0"></div></div>
   <div id="notice" class="note" style="display:none;margin:8px 6px 0;font-size:17px"></div>
   <div id="top">
-    <div id="leftCol"><div id="grid"></div><div class="box" id="selBox"></div></div>
-    <div id="side">
-      <div class="box" id="draftBox" style="display:none;border-color:var(--yellow);box-shadow:4px 4px 0 #665500"></div>
-      <div class="box" id="bossBox" style="display:none;border-color:var(--red);box-shadow:4px 4px 0 #600"></div>
-      <div class="box" id="aucBox" style="display:none;border-color:var(--orange);box-shadow:4px 4px 0 #663300"></div>
-      <div id="shopPane">
+    <div id="leftCol"><div id="grid"></div><div class="box" id="selBox"></div><div class="box" id="pilotsBox" style="display:none"><h3>Pilots</h3><div id="pilots"></div></div></div>
+    <div id="shopPane">
         <div class="box"><h3>Shop <small id="poolInfo"></small></h3>
           <div class="offers" id="offers"></div>
           <div class="offers" id="upOffers" style="margin-top:6px"></div>
@@ -196,10 +215,13 @@ h3.org{color:var(--orange)!important}
             <button class="go big" data-act="launchRound" id="readyBtn">Launch ▶</button>
           </div>
         </div>
-        <details class="box fold" id="hexWrap" style="display:none;border-color:var(--magenta);box-shadow:4px 4px 0 #500030"><summary style="color:var(--magenta)">▶ HEXES <small>· sabotage a rival's next launch</small></summary><div id="hexBox"></div></details>
-        <details class="box fold" id="dockBox" style="display:none;border-color:var(--cyan);box-shadow:4px 4px 0 #004455"><summary style="color:var(--cyan)">▶ TRADE DOCK <small id="dockN"></small></summary><div id="dock" style="margin-top:8px"></div></details>
-      </div>
-      <div class="box" id="pilotsBox" style="display:none"><h3>Pilots</h3><div id="pilots"></div></div>
+    </div>
+    <div id="side">
+      <div class="box" id="draftBox" style="display:none;border-color:var(--yellow);box-shadow:4px 4px 0 #665500"></div>
+      <div class="box" id="bossBox" style="display:none;border-color:var(--red);box-shadow:4px 4px 0 #600"></div>
+      <div class="box" id="aucBox" style="display:none;border-color:var(--orange);box-shadow:4px 4px 0 #663300"></div>
+      <details class="box fold" id="hexWrap" style="display:none;border-color:var(--magenta);box-shadow:4px 4px 0 #500030"><summary style="color:var(--magenta)">▶ HEXES <small>· sabotage a rival's next launch</small></summary><div id="hexBox"></div></details>
+      <details class="box fold" id="dockBox" style="display:none;border-color:var(--cyan);box-shadow:4px 4px 0 #004455"><summary style="color:var(--cyan)">▶ TRADE DOCK <small id="dockN"></small></summary><div id="dock" style="margin-top:8px"></div></details>
     </div>
   </div>
   <div id="playPane" style="display:none">
@@ -312,69 +334,69 @@ const FACE=r=>r>=11&&r<=13, ODD=r=>r===14||r%2===1;
 const suitMod=s=>(st=>{ const n=suitN(st,s); return n?{o:5*n}:null; });
 const MODS = {
   // Engine
-  booster:  {n:'Booster Rocket', ty:'engine', rar:'c', cost:4, d:'+4 Overclock.', fx:()=>({o:4})},
-  burn:     {n:'Burn Chamber',   ty:'engine', rar:'c', cost:5, d:'+16 Overclock if the hand contains Three of a Kind.', fx:st=>has(st,'trio')?{o:16}:null},
-  finalburn:{n:'Final Burn',     ty:'engine', rar:'u', cost:6, d:'+20 Overclock on your last hand of the round.', fx:st=>st.ctx.last?{o:20}:null},
-  overdrive:{n:'Overdrive Core', ty:'engine', rar:'r', cost:10, d:'×2 Overclock.', fx:()=>({x:2})},
-  grudge:   {n:'Grudge Engine',  ty:'engine', rar:'u', cost:5, grows:1, d:'Gains +3 Overclock every round you lose your duel (solo: miss the target), up to +18.',
+  booster:  {n:'Booster Rocket', tag:'+4 OC', ty:'engine', rar:'c', cost:4, d:'+4 Overclock.', fx:()=>({o:4})},
+  burn:     {n:'Burn Chamber', tag:'+16 OC · Trio',   ty:'engine', rar:'c', cost:5, d:'+16 Overclock if the hand contains Three of a Kind.', fx:st=>has(st,'trio')?{o:16}:null},
+  finalburn:{n:'Final Burn', tag:'+20 OC · last hand',     ty:'engine', rar:'u', cost:6, d:'+20 Overclock on your last hand of the round.', fx:st=>st.ctx.last?{o:20}:null},
+  overdrive:{n:'Overdrive Core', tag:'×2 OC', ty:'engine', rar:'r', cost:10, d:'×2 Overclock.', fx:()=>({x:2})},
+  grudge:   {n:'Grudge Engine', tag:'+3 OC per duel lost',  ty:'engine', rar:'u', cost:5, grows:1, d:'Gains +3 Overclock every round you lose your duel (solo: miss the target), up to +18.',
              fx:(st,i,g)=>g.v?{o:g.v}:null},
-  underdog: {n:'Underdog Thruster',ty:'engine',rar:'c', cost:4, d:'+2 Overclock for each hull point you are behind the healthiest pilot, up to +16 (solo: below full hull).',
+  underdog: {n:'Underdog Thruster', tag:'+2 OC per hull behind',ty:'engine',rar:'c', cost:4, d:'+2 Overclock for each hull point you are behind the healthiest pilot, up to +16 (solo: below full hull).',
              fx:st=>st.ctx.behind>0?{o:Math.min(16,2*st.ctx.behind)}:null},
-  supernova:{n:'Supernova Core', ty:'engine', rar:'r', cost:9, d:'×1.1 Overclock in round 2, growing by ×0.1 each round, up to ×1.6.',
+  supernova:{n:'Supernova Core', tag:'×1.1 OC, +0.1 a round', ty:'engine', rar:'r', cost:9, d:'×1.1 Overclock in round 2, growing by ×0.1 each round, up to ×1.6.',
              fx:st=>(st.ctx.round||1)>1?{x:Math.min(1.6,Math.round((1+0.1*((st.ctx.round||1)-1))*100)/100)}:null},
-  dice:     {n:'Wormhole Dice',  ty:'engine', rar:'u', cost:6, rand:1, d:'×1 to ×3 Overclock, rolled fresh every hand.',
+  dice:     {n:'Wormhole Dice', tag:'×1–3 OC, random',  ty:'engine', rar:'u', cost:6, rand:1, d:'×1 to ×3 Overclock, rolled fresh every hand.',
              fx:st=>({x:st.ctx.preview?2:Math.round((1+2*(st.ctx.rng||Math.random)())*10)/10})},
-  squadron: {n:'Squadron Link',  ty:'engine', rar:'u', cost:7, adj:1, d:'×Overclock based on adjacent Engine modules: ×1.3 with one, ×1.6 with two, ×1.9 with three.',
+  squadron: {n:'Squadron Link', tag:'×1.3 OC per Engine next to it',  ty:'engine', rar:'u', cost:7, adj:1, d:'×Overclock based on adjacent Engine modules: ×1.3 with one, ×1.6 with two, ×1.9 with three.',
              fx:(st,i)=>{ const n=adjType(st.grid,i,'engine'); return n?{x:Math.round((1+0.3*n)*10)/10}:null; }},
   // Fuel
-  ore:      {n:'Ore Refinery',   ty:'fuel', rar:'c', cost:5, d:'+5 Overclock for each scoring Ore card.', fx:suitMod('ore')},
-  ice:      {n:'Cryo Tank',      ty:'fuel', rar:'c', cost:5, d:'+5 Overclock for each scoring Ice card.', fx:suitMod('ice')},
-  helium:   {n:'Helium Cell',    ty:'fuel', rar:'c', cost:5, d:'+5 Overclock for each scoring Helium card.', fx:suitMod('helium')},
-  laststand:{n:'Last Stand',     ty:'fuel', rar:'r', cost:8, d:'×3 Overclock on your last hand of the round if you have no discards left.',
+  ore:      {n:'Ore Refinery', tag:'+5 OC per Ore',   ty:'fuel', rar:'c', cost:5, d:'+5 Overclock for each scoring Ore card.', fx:suitMod('ore')},
+  ice:      {n:'Cryo Tank', tag:'+5 OC per Ice',      ty:'fuel', rar:'c', cost:5, d:'+5 Overclock for each scoring Ice card.', fx:suitMod('ice')},
+  helium:   {n:'Helium Cell', tag:'+5 OC per Helium',    ty:'fuel', rar:'c', cost:5, d:'+5 Overclock for each scoring Helium card.', fx:suitMod('helium')},
+  laststand:{n:'Last Stand', tag:'×3 OC · last hand, 0 discards',     ty:'fuel', rar:'r', cost:8, d:'×3 Overclock on your last hand of the round if you have no discards left.',
              fx:st=>st.ctx.last&&!st.ctx.discardsLeft?{x:3}:null},
-  coolant:  {n:'Coolant Loop',   ty:'fuel', rar:'u', cost:6, adj:1, d:'+8 Overclock for each adjacent Fuel module.',
+  coolant:  {n:'Coolant Loop', tag:'+8 OC per Fuel next to it',   ty:'fuel', rar:'u', cost:6, adj:1, d:'+8 Overclock for each adjacent Fuel module.',
              fx:(st,i)=>{ const n=adjType(st.grid,i,'fuel'); return n?{o:8*n}:null; }},
   // Sensor
-  crystal:  {n:'Crystal Lens',   ty:'sensor', rar:'c', cost:5, d:'+5 Overclock for each scoring Crystal card.', fx:suitMod('crystal')},
-  nav:      {n:'Nav Computer',   ty:'sensor', rar:'c', cost:5, d:'+20 Overclock if the hand contains a Straight.', fx:st=>has(st,'straight')?{o:20}:null},
-  beacon:   {n:'Convoy Beacon',  ty:'sensor', rar:'c', cost:5, d:'+18 Overclock if the hand contains a Flush.', fx:st=>has(st,'flush')?{o:18}:null},
-  warp:     {n:'Warp Coil',      ty:'sensor', rar:'r', cost:9, d:'×2.5 Overclock if you played 3 or fewer cards.', fx:st=>st.cards.length<=3?{x:2.5}:null},
-  oddorbit: {n:'Odd Orbit',      ty:'sensor', rar:'c', cost:4, d:'+20 Thrust for each scoring A, 3, 5, 7 or 9.', fx:st=>{ const n=st.scoring.filter(c=>ODD(c.r)).length; return n?{t:20*n}:null; }},
-  hyper:    {n:'Hyperspace Jump',ty:'sensor', rar:'u', cost:6, d:'Your first hand each round: scoring cards add their Thrust a second time.',
+  crystal:  {n:'Crystal Lens', tag:'+5 OC per Crystal',   ty:'sensor', rar:'c', cost:5, d:'+5 Overclock for each scoring Crystal card.', fx:suitMod('crystal')},
+  nav:      {n:'Nav Computer', tag:'+20 OC · Straight',   ty:'sensor', rar:'c', cost:5, d:'+20 Overclock if the hand contains a Straight.', fx:st=>has(st,'straight')?{o:20}:null},
+  beacon:   {n:'Convoy Beacon', tag:'+18 OC · Flush',  ty:'sensor', rar:'c', cost:5, d:'+18 Overclock if the hand contains a Flush.', fx:st=>has(st,'flush')?{o:18}:null},
+  warp:     {n:'Warp Coil', tag:'×2.5 OC · 3 cards or fewer',      ty:'sensor', rar:'r', cost:9, d:'×2.5 Overclock if you played 3 or fewer cards.', fx:st=>st.cards.length<=3?{x:2.5}:null},
+  oddorbit: {n:'Odd Orbit', tag:'+20 TH per A 3 5 7 9',      ty:'sensor', rar:'c', cost:4, d:'+20 Thrust for each scoring A, 3, 5, 7 or 9.', fx:st=>{ const n=st.scoring.filter(c=>ODD(c.r)).length; return n?{t:20*n}:null; }},
+  hyper:    {n:'Hyperspace Jump', tag:'cards count twice · 1st hand',ty:'sensor', rar:'u', cost:6, d:'Your first hand each round: scoring cards add their Thrust a second time.',
              fx:st=>st.ctx.first?{t:st.scoring.reduce((a,c)=>a+rankValue(c.r)+(c.b||0),0)}:null},
-  mirror:   {n:'Mirror Array',   ty:'sensor', rar:'r', cost:8, mirror:1, d:'Copies the module to its right.'},
-  relay:    {n:'Signal Relay',   ty:'sensor', rar:'r', cost:9, adj:1, relay:1, d:'Fires each adjacent module a second time.'},
+  mirror:   {n:'Mirror Array', tag:'copies the module to its right',   ty:'sensor', rar:'r', cost:8, mirror:1, d:'Copies the module to its right.'},
+  relay:    {n:'Signal Relay', tag:'fires its neighbours again',   ty:'sensor', rar:'r', cost:9, adj:1, relay:1, d:'Fires each adjacent module a second time.'},
   // Cargo
-  clamp:    {n:'Docking Clamp',  ty:'cargo', rar:'c', cost:4, d:'+10 Overclock if the hand contains a Pair.', fx:st=>has(st,'pair')?{o:10}:null},
-  hangar:   {n:'Twin Hangar',    ty:'cargo', rar:'c', cost:5, d:'+16 Overclock if the hand contains Two Pair.', fx:st=>has(st,'twopair')?{o:16}:null},
-  drone:    {n:'Salvage Drone',  ty:'cargo', rar:'c', cost:5, grows:1, d:'Gains +1 Thrust for every card you discard, up to +60. Keeps it all match.',
+  clamp:    {n:'Docking Clamp', tag:'+10 OC · Pair',  ty:'cargo', rar:'c', cost:4, d:'+10 Overclock if the hand contains a Pair.', fx:st=>has(st,'pair')?{o:10}:null},
+  hangar:   {n:'Twin Hangar', tag:'+16 OC · Two Pair',    ty:'cargo', rar:'c', cost:5, d:'+16 Overclock if the hand contains Two Pair.', fx:st=>has(st,'twopair')?{o:16}:null},
+  drone:    {n:'Salvage Drone', tag:'+1 TH per discard, grows',  ty:'cargo', rar:'c', cost:5, grows:1, d:'Gains +1 Thrust for every card you discard, up to +60. Keeps it all match.',
              fx:(st,i,g)=>g.v?{t:g.v}:null},
-  crew:     {n:'Bridge Crew',    ty:'cargo', rar:'c', cost:5, d:'+7 Overclock for each scoring J, Q or K.', fx:st=>{ const n=st.scoring.filter(c=>FACE(c.r)).length; return n?{o:7*n}:null; }},
-  tractor:  {n:'Tractor Beam',   ty:'cargo', rar:'u', cost:8, util:1, d:'+1 discard every round.'},
-  expander: {n:'Cargo Expander', ty:'cargo', rar:'u', cost:6, util:1, d:'+1 hand size: draw up to 9 cards.'},
-  bounty:   {n:'Bounty Hunter',  ty:'cargo', rar:'c', cost:4, econ:1, d:`Payday: +$${BOUNTY} when you win your duel, +$${2*BOUNTY} if you win by double (solo: clear / double the target).`},
-  manifold: {n:'Cargo Manifold', ty:'cargo', rar:'u', cost:6, adj:1, d:'+20 Thrust for each adjacent Cargo module.',
+  crew:     {n:'Bridge Crew', tag:'+7 OC per J Q K',    ty:'cargo', rar:'c', cost:5, d:'+7 Overclock for each scoring J, Q or K.', fx:st=>{ const n=st.scoring.filter(c=>FACE(c.r)).length; return n?{o:7*n}:null; }},
+  tractor:  {n:'Tractor Beam', tag:'+1 discard',   ty:'cargo', rar:'u', cost:8, util:1, d:'+1 discard every round.'},
+  expander: {n:'Cargo Expander', tag:'+1 hand size', ty:'cargo', rar:'u', cost:6, util:1, d:'+1 hand size: draw up to 9 cards.'},
+  bounty:   {n:'Bounty Hunter', tag:'+$3 when you win',  ty:'cargo', rar:'c', cost:4, econ:1, d:`Payday: +$${BOUNTY} when you win your duel, +$${2*BOUNTY} if you win by double (solo: clear / double the target).`},
+  manifold: {n:'Cargo Manifold', tag:'+20 TH per Cargo next to it', ty:'cargo', rar:'u', cost:6, adj:1, d:'+20 Thrust for each adjacent Cargo module.',
              fx:(st,i)=>{ const n=adjType(st.grid,i,'cargo'); return n?{t:20*n}:null; }},
-  vault:    {n:'Interest Vault', ty:'cargo', rar:'u', cost:5, econ:1, d:`Payday: interest is $1 per $${VAULT_STEP} held (not $5), and the cap is $${VAULT_CAP} higher.`},
-  salvage:  {n:'Salvage Rig',    ty:'cargo', rar:'c', cost:4, econ:1, d:`Payday: +$${SALVAGE} for each hand you played.`},
+  vault:    {n:'Interest Vault', tag:'interest $1 per $3', ty:'cargo', rar:'u', cost:5, econ:1, d:`Payday: interest is $1 per $${VAULT_STEP} held (not $5), and the cap is $${VAULT_CAP} higher.`},
+  salvage:  {n:'Salvage Rig', tag:'+$2 per hand played',    ty:'cargo', rar:'c', cost:4, econ:1, d:`Payday: +$${SALVAGE} for each hand you played.`},
   // Hex defence (Phase 6): duel only, never offered in solo runs
-  firewall: {n:'Firewall',       ty:'cargo',  rar:'u', cost:5, util:1, duelOnly:1, d:'Blocks the first hex aimed at you each round.'},
-  decoy:    {n:'Decoy Drone',    ty:'sensor', rar:'c', cost:3, util:1, duelOnly:1, d:'Does nothing, but a blockade shot that hits it is wasted (the attacker still sees HIT).'},
+  firewall: {n:'Firewall', tag:'blocks 1 hex a round',       ty:'cargo',  rar:'u', cost:5, util:1, duelOnly:1, d:'Blocks the first hex aimed at you each round.'},
+  decoy:    {n:'Decoy Drone', tag:'soaks a blockade',    ty:'sensor', rar:'c', cost:3, util:1, duelOnly:1, d:'Does nothing, but a blockade shot that hits it is wasted (the attacker still sees HIT).'},
   // Legendary (Phase 5): auction only, one copy per match. cost = solo black-market price and the base for scrap value.
-  quasar:   {n:'Quasar Heart',   ty:'engine', rar:'L', cost:14, d:'×2.5 Overclock.', fx:()=>({x:2.5})},
-  paradox:  {n:'Paradox Drive',  ty:'engine', rar:'L', cost:12, d:'×1.8 Overclock on your 2nd hand, ×2.6 on your 3rd, ×3.4 on your 4th.',
+  quasar:   {n:'Quasar Heart', tag:'×2.5 OC',   ty:'engine', rar:'L', cost:14, d:'×2.5 Overclock.', fx:()=>({x:2.5})},
+  paradox:  {n:'Paradox Drive', tag:'×1.8 → ×3.4 OC by hand',  ty:'engine', rar:'L', cost:12, d:'×1.8 Overclock on your 2nd hand, ×2.6 on your 3rd, ×3.4 on your 4th.',
              fx:st=>st.ctx.played>0?{x:Math.round((1+0.8*st.ctx.played)*10)/10}:null},
-  tidal:    {n:'Tidal Lock',     ty:'engine', rar:'L', cost:13, d:'×2 Overclock, or ×4 if this hand is the same type as your previous hand.',
+  tidal:    {n:'Tidal Lock', tag:'×2 OC, ×4 on a repeat',     ty:'engine', rar:'L', cost:13, d:'×2 Overclock, or ×4 if this hand is the same type as your previous hand.',
              fx:st=>({x:st.ctx.prevKey===st.key?4:2})},
-  horizon:  {n:'Event Horizon',  ty:'fuel',   rar:'L', cost:12, d:'×0.8 more Overclock for each discard you still have (3 left: ×3.4).',
+  horizon:  {n:'Event Horizon', tag:'×0.8 OC per discard left',  ty:'fuel',   rar:'L', cost:12, d:'×0.8 more Overclock for each discard you still have (3 left: ×3.4).',
              fx:st=>st.ctx.discardsLeft>0?{x:Math.round((1+0.8*st.ctx.discardsLeft)*10)/10}:null},
-  dyson:    {n:'Dyson Swarm',    ty:'fuel',   rar:'L', cost:12, d:'+1 Overclock for every $1 you are holding, up to +40.',
+  dyson:    {n:'Dyson Swarm', tag:'+1 OC per $1 held',    ty:'fuel',   rar:'L', cost:12, d:'+1 Overclock for every $1 you are holding, up to +40.',
              fx:st=>st.ctx.money>0?{o:Math.min(40,st.ctx.money)}:null},
-  gravity:  {n:'Gravity Well',   ty:'sensor', rar:'L', cost:12, d:'Scoring cards add half their rank value as Overclock too.',
+  gravity:  {n:'Gravity Well', tag:'+½ card ranks as OC',   ty:'sensor', rar:'L', cost:12, d:'Scoring cards add half their rank value as Overclock too.',
              fx:st=>({o:Math.ceil(st.scoring.reduce((a,c)=>a+rankValue(c.r),0)/2)})},
-  crown:    {n:'Crown of Stars', ty:'sensor', rar:'L', cost:13, d:'×1.5 Overclock for each scoring A, K, Q or J.',
+  crown:    {n:'Crown of Stars', tag:'×1.5 OC per A K Q J', ty:'sensor', rar:'L', cost:13, d:'×1.5 Overclock for each scoring A, K, Q or J.',
              fx:st=>{ const n=st.scoring.filter(c=>c.r>=11).length; return n?{x:Math.round(Math.pow(1.5,n)*100)/100}:null; }},
-  admiral:  {n:"Admiral's Flag", ty:'cargo',  rar:'L', cost:12, d:'×0.4 more Overclock for each different module type on your ship (all four: ×2.6).',
+  admiral:  {n:"Admiral's Flag", tag:'×0.4 OC per module type', ty:'cargo',  rar:'L', cost:12, d:'×0.4 more Overclock for each different module type on your ship (all four: ×2.6).',
              fx:st=>({x:Math.round((1+0.4*new Set(st.grid.filter(Boolean).map(g=>MODS[g.k].ty)).size)*10)/10})},
 };
 const LEGS=Object.keys(MODS).filter(k=>MODS[k].rar==='L');
@@ -424,6 +446,11 @@ function bestPlay(hand,grid,ctx){
   }
   return best;
 }
+
+// Short visual tag for a module: OC magenta, TH cyan, suit names become suit icons. Full text stays in m.d (shown on hover / when selected).
+function tagHTML(k){ const t=MODS[k].tag||'';
+  return esc(t).replace(/([+×][\d.½–→ ×]*\d*)\s?OC/g,'<span class="mg">$1</span><small class="mg">OC</small>').replace(/([+×][\d.]+)\s?TH/g,'<span class="cy">$1</span><small class="cy">TH</small>')
+    .replace(/\b(Ore|Ice|Crystal|Helium)\b/g,(x,n)=>px(n.toLowerCase())); }
 
 // ============ RUN RULES ============
 const targetFor=round=>TARGETS[Math.min(round,TARGETS.length)-1];
@@ -765,7 +792,7 @@ function standings(){
 }
 const mini=(h,m)=>`<span class="mini">${Array.from({length:m||HULL},(_,i)=>`<i class="${i<h?'':'gone'}"></i>`).join('')}</span>`;
 function renderPilots(){
-  if(!RUN.duel){ $('pilotsBox').style.display='none'; return; }
+  if(!RUN.duel||['play','result','waiting','reveal'].includes(RUN.phase)){ $('pilotsBox').style.display='none'; return; }
   $('pilotsBox').style.display='block'; const R=room.round||{}, last=(room.scores||{})[R.n-1]||{};
   $('pilots').innerHTML=standings().map(p=>`<div class="pl ${p.alive?'':'out'}"><span class="${p.id===ME?'me':''}">${esc(p.name)}${p.cls?` <small class="help">${CLASSES[p.cls].n}</small>`:''}${R.phase==='shop'&&p.alive&&p.ready===R.n?' <span class="pos">✓</span>':''}</span>
     <span>${mini(p.hull,p.maxHull)} <b>${p.hull}</b>${last[p.id]?` <small class="help">· ${fmt(last[p.id].score)}</small>`:''}</span></div>`).join('');
@@ -913,9 +940,12 @@ function processInbox(){ const ib=room&&room.inbox&&room.inbox[ME]; if(!ib||!RUN
   if(RUN.incoming&&RUN.incoming.length&&RUN.phase==='shop'&&!RUN.swap) deliverIncoming(); }
 // Auction prizes won during launch wait for the next shop, so your grid never changes mid-round.
 function deliverIncoming(){ while(RUN.incoming&&RUN.incoming.length&&!RUN.swap){ const x=RUN.incoming.shift(); giveFree(x.k,0,'Auction won',x.paid); } }
-function offerHTML(k,act,dis,extra){ const m=MODS[k];
-  return `<button class="offer" data-act="${act}" data-k="${k}" ${dis?'disabled':''}><span class="spr">${px('m_'+k)}</span>
-    <span><b class="n">${m.n}</b><span class="rar ${m.rar}">${RAR_NAME[m.rar]}</span> <span class="help">${TYPE_NAME[m.ty]}</span><br>${m.d}</span>${extra||''}</button>`; }
+function modCard(k,o={}){ const m=MODS[k], tag=o.btn===false?'div':'button';
+  return `<${tag} class="mcard r${m.rar} t-${m.ty}${o.cls?' '+o.cls:''}" ${o.act?`data-act="${o.act}"`:''} ${o.slot!=null?`data-slot="${o.slot}"`:''} data-k="${k}" ${o.dis?'disabled':''} title="${esc(m.n+': '+m.d)}">
+    <span class="mtop"><span class="spr">${px('m_'+k)}</span>${o.price!=null?`<span class="pr">$${o.price}</span>`:''}</span>
+    <b class="n">${m.n}</b><span class="tag">${tagHTML(k)}</span>
+    <span class="mfoot"><span class="ty">${TYPE_NAME[m.ty]}</span>${o.left!=null?`<span class="pips">${'■'.repeat(o.left)}</span>`:''}</span></${tag}>`; }
+function offerHTML(k,act,dis,extra){ return modCard(k,{act,dis}); }
 function renderDraft(){
   const box=$('draftBox');
   if(!RUN.duel){
@@ -1036,7 +1066,7 @@ function buyMarket(){   // solo black market
   RUN.money-=cost; RUN.pool[b.k]--; b.sold=true; giveFree(b.k,0,'Black market',cost);
 }
 function legHTML(k,extra){ const m=MODS[k];
-  return `<div class="offer leg"><span class="spr">${px('m_'+k)}</span><span><b class="n">${m.n}</b><span class="rar L">legendary</span> <span class="help">${TYPE_NAME[m.ty]}</span><br>${m.d}</span>${extra||''}</div>`; }
+  return `<div class="legrow">${modCard(k,{btn:false,cls:'big'})}<div class="help">${m.d}${extra?'<br>'+extra:''}</div></div>`; }
 function renderAuction(){
   const box=$('aucBox'); const A0=RUN.duel&&room.auction; if(A0&&A0.top&&A0.top.id!==ME&&A0.top.amt!==RUN.lastTop){ RUN.lastTop=A0.top.amt; SFX.bid(); }
   if(RUN.phase!=='shop'||RUN.out){ box.style.display='none'; return; }
@@ -1297,7 +1327,8 @@ function render(){
     let cls='cell'; if(i===sel) cls+=' sel'; else if(nbs.includes(i)) cls+=' nb'; if(RUN.phase==='shop'&&sel>=0&&i!==sel) cls+=' tgt'; if(RUN.phase==='shop'&&RUN.swap&&g) cls+=' swap';
     const fire=ANIM&&ANIM.cell===i;
     if(fire) cls+=' fire';
-    return `<div class="${cls}" data-act="cell" data-i="${i}"${fire?` data-pop="${ANIM.pop}" style="--pc:${ANIM.pc}"`:''}><span class="ord">${i+1}${i>=GRID?' BAY':''}</span>${g?px('m_'+g.k)+`<span class="nm">${MODS[g.k].n}</span>`+(g.v?`<span class="gv">+${g.v}</span>`:'')+(g.off===RUN.round?'<span class="gv" style="color:var(--red);left:3px;right:auto">OFFLINE</span>':''):''}</div>`;
+    if(g) cls+=' t-'+MODS[g.k].ty+' r'+MODS[g.k].rar;
+    return `<div class="${cls}" data-act="cell" data-i="${i}"${g?` title="${esc(MODS[g.k].n+': '+MODS[g.k].d)}"`:''}${fire?` data-pop="${ANIM.pop}" style="--pc:${ANIM.pc}"`:''}><span class="ord">${i+1}${i>=GRID?' BAY':''}</span>${g?px('m_'+g.k)+`<span class="nm">${RUN.phase==='shop'?tagHTML(g.k):''}</span>`+(g.v?`<span class="gv">+${g.v}</span>`:'')+(g.off===RUN.round?'<span class="gv" style="color:var(--red);left:3px;right:auto">OFFLINE</span>':''):''}</div>`;
   }).join('');
   renderNotice();
   if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; $('bossBox').style.display='none'; } else renderShop();
@@ -1317,8 +1348,7 @@ function renderShop(){
   const pool=poolNow();
   $('offers').innerHTML=RUN.shop.mods.map((k,i)=>{ if(!k) return `<div class="offer sold">BOUGHT</div>`; const m=MODS[k], left=pool[k]||0;
     if(!left) return `<div class="offer sold">${m.n}<br>SOLD OUT</div>`;
-    return `<button class="offer" data-act="buy" data-slot="${i}" ${RUN.money<price(k)?'disabled':''}><span class="spr">${px('m_'+k)}</span>
-      <span><b class="n">${m.n}</b><span class="rar ${m.rar}">${RAR_NAME[m.rar]}</span> <span class="help">${TYPE_NAME[m.ty]} · ${left} left</span><br>${m.d}</span><span class="pr">$${price(k)}</span></button>`; }).join('');
+    return modCard(k,{act:'buy',slot:i,dis:RUN.money<price(k),price:price(k),left}); }).join('');
   $('upOffers').innerHTML=RUN.shop.ups.map((u,i)=>{ if(!u) return `<div class="offer sold">USED</div>`; const U=UPGRADES[u.k];
     return `<button class="offer up" data-act="buyup" data-slot="${i}" ${RUN.money<U.cost?'disabled':''}><span class="spr">${px(u.k==='refit'?u.s:'up_'+u.k)}</span>
       <span><b class="n">${U.n}</b><span class="help">card upgrade</span><br>${U.d(u)}</span><span class="pr">$${U.cost}</span></button>`; }).join('');
@@ -1512,10 +1542,10 @@ cargo: ['..........','.KKKKKKKK.','.KXXXXXXK.','.KXKXXKXK.','.KXXKKXXK.','.KXXKK
 const MOD_COL={booster:'#ff2a2a',burn:'#ff8a00',finalburn:'#ffd400',overdrive:'#ff40c0',squadron:'#a040ff',
   ore:'#ff8a00',ice:'#00e5ff',helium:'#2f6bff',coolant:'#39ff14',
   crystal:'#ff40c0',nav:'#39ff14',beacon:'#ffd400',warp:'#a040ff',relay:'#ff2a2a',
-  clamp:'#8c8c8c',hangar:'#00e5ff',drone:'#ff8a00',manifold:'#39ff14',vault:'#ffd400',salvage:'#ff2a2a',
+  clamp:'#c0c0c0',hangar:'#00e5ff',drone:'#ff8a00',manifold:'#39ff14',vault:'#ffd400',salvage:'#ff2a2a',
   grudge:'#8a1010',underdog:'#00e5ff',supernova:'#f5f5f5',dice:'#a040ff',laststand:'#ff2a2a',oddorbit:'#2f6bff',hyper:'#f5f5f5',
   mirror:'#00e5ff',crew:'#ff40c0',tractor:'#a040ff',expander:'#2f6bff',bounty:'#ffd400',
-  quasar:'#ff2a2a',paradox:'#a040ff',tidal:'#2f6bff',firewall:'#ff2a2a',decoy:'#8c8c8c',horizon:'#123a8f',dyson:'#ff8a00',gravity:'#00e5ff',crown:'#ff40c0',admiral:'#39ff14'};
+  quasar:'#ff2a2a',paradox:'#a040ff',tidal:'#2f6bff',firewall:'#ff2a2a',decoy:'#c0c0c0',horizon:'#123a8f',dyson:'#ff8a00',gravity:'#00e5ff',crown:'#ff40c0',admiral:'#39ff14'};
 const SPR={};
 function spriteURL(rows,pal){
   const w=Math.max(...rows.map(r=>r.length)), h=rows.length, sz=Math.max(w,h), c=document.createElement('canvas'), x=c.getContext('2d');
@@ -1523,9 +1553,19 @@ function spriteURL(rows,pal){
   rows.forEach((row,y)=>[...row].forEach((ch,i)=>{ if(pal[ch]){ x.fillStyle=pal[ch]; x.fillRect(ox+i,oy+y,1,1); } }));
   return c.toDataURL();
 }
+// Every module gets its own symmetric 'invader' sprite, seeded by its key (same picture every time).
+function seedRng(str){ let h=2166136261; for(const ch of str) h=Math.imul(h^ch.charCodeAt(0),16777619);
+  return ()=>{ h^=h<<13; h^=h>>>17; h^=h<<5; return ((h>>>0)%10000)/10000; }; }
+const shade=hex=>'#'+hex.slice(1).match(/../g).map(c=>Math.round(parseInt(c,16)*0.45).toString(16).padStart(2,'0')).join('');
+function modSprite(k){ const r=seedRng('sj-'+k), W=10, H=10, half=5, leg=MODS[k].rar==='L', g=[];
+  for(let y=0;y<H;y++){ const row=[]; for(let x=0;x<half;x++){ const edge=y===0||y===H-1, dens=edge?0.25:x===half-1?0.75:0.5;
+      row.push(r()<dens?(r()<0.18?'W':r()<0.3?'Z':'X'):'.'); } g.push(row.concat(row.slice().reverse())); }
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) if(g[y][x]==='.'&&g[y-1][x]!=='.'&&g[y+1][x]!=='.'&&g[y][x-1]!=='.'&&g[y][x+1]!=='.') g[y][x]='Z';
+  if(leg){ g[0]=['.','Y','.','.','Y','Y','.','.','Y','.']; }
+  return g.map(r=>r.join('')); }
 function buildSprites(){
   for(const [k,rows] of Object.entries(SPRITES)) SPR[k]=spriteURL(rows,PAL);
-  for(const k in MODS) SPR['m_'+k]=spriteURL(TEMPLATES[MODS[k].rar==='L'?'legend':MODS[k].ty],{...PAL,X:MOD_COL[k]||'#39ff14'});
+  for(const k in MODS) SPR['m_'+k]=spriteURL(modSprite(k),{...PAL,X:MOD_COL[k]||'#39ff14',Z:shade(MOD_COL[k]||'#39ff14')});
 }
 const px=k=>SPR[k]?`<img class="px" src="${SPR[k]}" alt="">`:'';
 function startStars(){
