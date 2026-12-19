@@ -131,7 +131,7 @@ h3.org{color:var(--orange)!important}
 
 <div id="lobby">
   <h1>STAR JACK</h1>
-  <div class="sub">POKER IN DEEP SPACE<br><span class="help" style="font-family:var(--term);font-size:18px">Phase 5 · legendary auctions</span> <span class="blink">_</span></div>
+  <div class="sub">POKER IN DEEP SPACE<br><span class="help" style="font-family:var(--term);font-size:18px">Phase 6 · auctions, bounties, rival boss</span> <span class="blink">_</span></div>
   <div class="suits"><img class="px" data-spr="ore"><img class="px" data-spr="ice"><img class="px" data-spr="crystal"><img class="px" data-spr="helium"></div>
   <div id="modeNote" class="note" style="display:none"></div>
   <div class="box">
@@ -155,7 +155,7 @@ h3.org{color:var(--orange)!important}
     <div class="row"><button class="go big" data-act="start">New run</button> <span class="help" id="bestLine"></span></div>
   </div>
   <div class="box help">
-    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13.<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
+    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader.<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
     Each hand scores <b class="cy">Thrust</b> × <b class="mg">Overclock</b>. Then the modules on your ship fire in order, slot 1 to 6, so <b>placement matters</b>: multipliers hit harder late, some modules boost their neighbours, and a Mirror copies the one to its right. You only get <b>6 slots</b>, so keep your best.
   </div>
   <details class="box"><summary>▶ HAND TABLE</summary><table id="handTable" style="margin-top:8px"></table></details>
@@ -173,10 +173,12 @@ h3.org{color:var(--orange)!important}
     <span id="timeWrap">TIME <b id="time">--</b></span>
   </header>
   <div id="prog"><div style="width:0"></div></div>
+  <div id="notice" class="note" style="display:none;margin:8px 6px 0;font-size:17px"></div>
   <div id="top">
     <div id="grid"></div>
     <div id="side">
       <div class="box" id="draftBox" style="display:none;border-color:var(--yellow);box-shadow:4px 4px 0 #665500"></div>
+ <div class="box" id="bossBox" style="display:none;border-color:var(--red);box-shadow:4px 4px 0 #600"></div>
       <div class="box" id="aucBox" style="display:none;border-color:var(--orange);box-shadow:4px 4px 0 #663300"></div>
       <div class="box" id="pilotsBox" style="display:none"><h3>Pilots</h3><div id="pilots"></div></div>
       <div id="shopPane">
@@ -380,12 +382,15 @@ const UPGRADES = {
 function scoreFull(cards,grid,ctx){
   const s=scoreHand(cards); if(!s) return null;
   const st={...s, cards, grid, ctx, T:s.baseT, O:s.oc, steps:[]};
-  for(const c of s.scoring){ const v=rankValue(c.r)+(c.b||0); st.T+=v; st.steps.push({card:c.id,t:v}); }
+  for(const c of s.scoring){ const v=cardThrust(c,ctx); st.T+=v; st.steps.push({card:c.id,t:v}); }
+  const boss=ctx&&ctx.boss; st.jam=-1; if(boss&&boss.k==='jam') for(let i=0;i<grid.length;i++) if(grid[i]) st.jam=i;
   for(let i=0;i<grid.length;i++) if(grid[i]) fire(st,i,false);
+  if(boss&&boss.k==='damp'){ st.O*=0.75; st.steps.push({damp:true,x:0.75}); }
   st.O=Math.round(st.O*100)/100; st.thrust=st.T; st.oc=st.O; st.total=Math.round(st.T*st.O);
   return st;
 }
 function fire(st,i,again){
+  if(i===st.jam) return;   // Power Cut handicap
   const m=MODS[st.grid[i].k];
   if(m.relay){ if(again) return; st.steps.push({cell:i,relay:true});
     for(const j of nbCells(i)) if(st.grid[j]&&!MODS[st.grid[j].k].relay) fire(st,j,true); return; }
@@ -488,6 +493,38 @@ function sealedWinner(bids,min,hullOf){
     .sort((a,b)=>b[1].amt-a[1].amt||hullOf(a[0])-hullOf(b[0])||a[1].t-b[1].t);
   return bs.length?{id:bs[0][0],amt:bs[0][1].amt,name:bs[0][1].name||''}:null;
 }
+
+// ============ BOUNTIES (Phase 5): one public race per round from round 3 ============
+const BOUNTY_FROM = 3;
+const HT=k=>`${HAND_TYPES[k].n} (${HAND_TYPES[k].p})`;
+const BOUNTIES = {   // ok(st,b) is checked on every hand you launch; the first pilot to land it claims the cash, paid at the reveal
+  fleet:   {pay:7,  d:b=>`First to play a ${SUIT_NAME[b.s]} ${HT('flush')}`, ok:(st,b)=>has(st,'flush')&&st.scoring.every(c=>c.s===b.s)},
+  full:    {pay:8,  d:()=>`First to play a ${HT('full')}`, ok:st=>st.key==='full'},
+  quad:    {pay:12, d:()=>`First to play a ${HT('quad')}`, ok:st=>st.key==='quad'},
+  straight:{pay:6,  d:()=>`First to play a ${HT('straight')}`, ok:st=>has(st,'straight')},
+  aces:    {pay:5,  d:()=>'First to score a hand with two or more Aces', ok:st=>st.scoring.filter(c=>c.r===14).length>=2},
+  big:     {pay:6,  d:b=>`First single hand worth ${fmt(b.v)} or more`, ok:(st,b)=>st.total>=b.v},
+};
+function rollBounty(n,rng=Math.random){ const ks=Object.keys(BOUNTIES), k=ks[rng()*ks.length|0], b={n,k,pay:BOUNTIES[k].pay};
+  if(k==='fleet') b.s=SUITS[rng()*4|0]; if(k==='big') b.v=Math.round(targetFor(n)*0.4/50)*50; return b; }
+
+// ============ RIVAL BOSS (Phase 6): last place picks one handicap for the leader ============
+const BOSS_FROM = 2, BOSS_CHOICES = 3, TOLL = 4;
+const HANDICAPS = {
+  suit:   {n:'Dead Suit',      d:b=>`Your ${SUIT_NAME[b.s]} cards score 0 Thrust.`},
+  faces:  {n:'Mutiny',         d:()=>'Your J, Q and K score 0 Thrust.'},
+  nodisc: {n:'Jammed Airlock', d:()=>'2 fewer discards this round.'},
+  onehand:{n:'Short Fuse',     d:()=>'1 fewer hand this round (3, not 4).'},
+  small:  {n:'Cramped Hold',   d:()=>'Hand size −1 this round.'},
+  jam:    {n:'Power Cut',      d:()=>'Your last module (highest filled slot) is offline.'},
+  damp:   {n:'Damper Field',   d:()=>'×0.75 Overclock on every hand.'},
+  toll:   {n:'Toll Gate',      d:()=>`Pay $${TOLL} (or all you have) to the pilot who picked this.`},
+};
+function bossOptions(rng=Math.random){ return shuffle(Object.keys(HANDICAPS),rng).slice(0,BOSS_CHOICES).map(k=>k==='suit'?{k,s:SUITS[rng()*4|0]}:{k}); }
+// leader = most hull (ties: higher total score); picker = least hull (ties: lower total). ps = [{id,hull,total}]
+function bossPair(ps){ const o=ps.slice().sort((a,b)=>b.hull-a.hull||b.total-a.total); const L=o[0], P=o[o.length-1];
+  return L&&P&&L.id!==P.id&&(L.hull!==P.hull||L.total!==P.total)?{leader:L.id,picker:P.id}:null; }
+const cardThrust=(c,ctx)=>{ const b=ctx&&ctx.boss; if(b&&((b.k==='suit'&&c.s===b.s)||(b.k==='faces'&&FACE(c.r)))) return 0; return rankValue(c.r)+(c.b||0); };
 
 // ============ DUELS (Phase 3) ============
 const REVEAL_SECS = 10;          // how long the reveal screen stays up
@@ -678,11 +715,14 @@ function onReveal(R){
     if(dmg) html+=`<div class="neg">Hull −${dmg}${their>=2*my?' <small class="help">(doubled: +1)</small>':''} → ${me.hull} left</div>`;
     if(me.alive===false) html+=`<div class="neg blink" style="font-family:var(--pixel);font-size:12px;margin:6px 0">SHIP DESTROYED</div>`;
   } else $('resHead').textContent=`ROUND ${R.n}`;
+  const bt=room.bounty; if(bt&&bt.n===R.n) html+=`<div style="margin-top:6px" class="yel">BOUNTY: ${BOUNTIES[bt.k].d(bt)} · ${bt.claimed?`claimed by ${bt.claimed.id===ME?'<b class="pos">YOU</b>':esc(bt.claimed.name)} (+$${bt.pay})`:'unclaimed'}</div>`;
   html+=`<div class="help" style="margin-top:8px">All duels:</div>`+res.map(r=>`<div class="duel"><span>${pname(r.a)} <b class="${r.win===r.a?'yel':''}">${fmt(r.sa)}</b> vs ${r.b==null?'Ghost':pname(r.b)} <b class="${r.win&&r.win!==r.a?'yel':''}">${fmt(r.sb)}</b></span><span class="neg">${r.dmgA?pname(r.a)+' −'+r.dmgA:''}${r.dmgB?pname(r.b)+' −'+r.dmgB:''}</span></div>`).join('');
   if(me.alive!==false&&RUN.paid!==R.n){ RUN.paid=R.n; onRoundEnd(RUN.grid,won); const my=mine?(mine.a===ME?mine.sa:mine.sb):0, th=mine?(mine.a===ME?mine.sb:mine.sa):0;
-    const pay=payday(RUN.grid,RUN.money,won,G?G.log.length:0,won&&my>=2*th,RUN.cls); RUN.money+=pay.total; RUN.lastPay=pay; }
+    const pay=payday(RUN.grid,RUN.money,won,G?G.log.length:0,won&&my>=2*th,RUN.cls), bt=room.bounty;
+    if(bt&&bt.n===R.n&&bt.claimed&&bt.claimed.id===ME){ pay.wanted=bt.pay; pay.total+=bt.pay; }
+    RUN.money+=pay.total; RUN.lastPay=pay; }
   if(me.alive!==false&&RUN.lastPay){ const pay=RUN.lastPay;
-    html+=`<div class="help" style="margin-top:8px">PAYDAY: base $${pay.base}${pay.win?` + win $${pay.win}`:''} + interest $${pay.interest}${pay.salvage?` + salvage $${pay.salvage}`:''}${pay.bounty?` + bounty $${pay.bounty}`:''}${pay.ship?` + ship $${pay.ship}`:''} = <b class="yel">+$${pay.total}</b> (you have $${RUN.money})</div>`; }
+    html+=`<div class="help" style="margin-top:8px">PAYDAY: base $${pay.base}${pay.win?` + win $${pay.win}`:''} + interest $${pay.interest}${pay.salvage?` + salvage $${pay.salvage}`:''}${pay.bounty?` + hunter $${pay.bounty}`:''}${pay.wanted?` + bounty $${pay.wanted}`:''}${pay.ship?` + ship $${pay.ship}`:''} = <b class="yel">+$${pay.total}</b> (you have $${RUN.money})</div>`; }
   html+=`<div class="help" id="nextIn" style="margin-top:6px"></div>`+nextRoundBtn();
   RUN.history.push({round:R.n,score:mine?(mine.a===ME?mine.sa:mine.sb):0,won});
   $('resBody').innerHTML=html; $('nextBtn').style.display='none'; $('result').style.display='flex';
@@ -714,7 +754,7 @@ function renderStandings(){
 
 // ============ DUEL MATCH (host runs the clock) ============
 const hostDone=new Set();
-function hostTick(){
+async function hostTick(){
   const R=room.round; if(!R) return;
   for(const [id,p] of Object.entries(room.players)) if(p.cls&&!p.clsHull&&!hostDone.has('cls'+id)){ hostDone.add('cls'+id);
     const d=CLASSES[p.cls].hull||0; NET.update(rp(`players/${id}`),{clsHull:true, hull:p.hull+d, maxHull:(p.maxHull||HULL)+d}); }
@@ -734,6 +774,7 @@ function hostTick(){
     const ready=R.force||alive.every(id=>room.players[id].ready===R.n); if((room.paced||now()<R.ends)&&!ready) return;
     if(aucOpen){ hostCloseAuction(A); return; }   // sealed bids open when the shop closes
     hostDone.add(key);
+    const Bs=room.boss; if(Bs&&Bs.n===R.n&&!Bs.pick) await NET.tx(rp('boss'),x=>x&&x.n===R.n&&!x.pick?Object.assign(x,{pick:x.opts[Math.random()*x.opts.length|0],auto:true}):undefined);
     NET.update(rp('round'),{phase:'launch', ends:now()+(PLAY_SECS*T_SCALE+PLAY_GRACE)*1000, pairs:pairUp(alive,room.met||{})});
   } else if(R.phase==='launch'){
     const sc=(room.scores||{})[R.n]||{}; if(now()<R.ends&&!alive.every(id=>sc[id])) return;
@@ -742,6 +783,10 @@ function hostTick(){
     if(room.paced?!R.go:now()<R.ends) return; hostDone.add(key);   // paced: wait for the host's button
     if(aliveIds().length<=1||R.n>=MAX_DUEL_ROUNDS){ NET.update(`starjack/rooms/${ROOM}`,{state:'over'}); return; }
     const n=R.n+1, al=aliveIds(), up={round:{n, phase:'shop', ends:now()+SHOP_SECS*T_SCALE*1000}};
+    if(n>=BOUNTY_FROM&&al.length>1) up.bounty=rollBounty(n);
+    const totB=id=>Object.values(room.scores||{}).reduce((a,r)=>a+((r&&r[id]&&r[id].score)||0),0);
+    const bp=n>=BOSS_FROM&&al.length>1?bossPair(al.map(id=>({id,hull:room.players[id].hull,total:totB(id)}))):null;
+    if(bp) up.boss={n,...bp,opts:bossOptions(),pick:null};
     const legs=LEGS.filter(k=>(room.pool||{})[k]>0);
     if(n>=AUC_FROM&&al.length>1&&legs.length){ const k=legs[Math.random()*legs.length|0], live=isLive(n); up['pool/'+k]=0;
       up.auction={n,k,kind:live?'live':'sealed',min:openingBid(),closed:false,ends:live?now()+(LIVE_SECS*T_SCALE+2)*1000:0,bids:{},top:null}; }
@@ -860,6 +905,25 @@ function renderDock(){
     :'<span class="help">Nothing listed. Select one of your modules to list it for sale; the buyer pays you directly.</span>';
 }
 
+// ============ PHASE 6: RIVAL BOSS (client side) ============
+function myBoss(){ const B=RUN.duel&&room.boss; return B&&B.n===RUN.round?B:null; }
+const hcText=o=>`<b>${HANDICAPS[o.k].n}</b>: ${HANDICAPS[o.k].d(o)}`;
+async function pickBoss(i){ const B=myBoss(); if(!B||B.picker!==ME||B.pick) return;
+  await NET.tx(rp('boss'),x=>x&&x.n===B.n&&x.picker===ME&&!x.pick?Object.assign(x,{pick:x.opts[i]}):undefined); }
+function renderBoss(){ const box=$('bossBox'), B=myBoss();
+  if(!B||RUN.phase!=='shop'||RUN.out){ box.style.display='none'; return; } box.style.display='block';
+  let body;
+  if(B.pick) body=`<div>${B.leader===ME?'<span class="neg">YOUR HANDICAP THIS ROUND</span>':`${pname(B.leader)}'s handicap this round`}<br>${hcText(B.pick)}</div>`;
+  else if(B.picker===ME) body=`<div class="help">You're in last place. Pick a handicap for the leader, <b class="yel">${pname(B.leader)}</b>:</div>`+
+    B.opts.map((o,i)=>`<button class="clsopt" data-act="boss" data-i="${i}"><b>${HANDICAPS[o.k].n}</b>${HANDICAPS[o.k].d(o)}</button>`).join('');
+  else body=`<div class="help">${pname(B.picker)} (last place) is choosing a handicap for ${B.leader===ME?'<b class="neg">you</b>':pname(B.leader)}. If they don't pick by launch, one is chosen at random.</div>`;
+  box.innerHTML=`<h3 class="neg">Rival boss <small>· last place handicaps the leader</small></h3>${body}`; }
+function renderNotice(){ const el=$('notice'); if(!RUN||RUN.phase==='final'||RUN.phase==='spectate'){ el.style.display='none'; return; }
+  const b=myBounty(), parts=[];
+  if(b) parts.push(`<span class="yel">BOUNTY $${b.pay}</span> · ${BOUNTIES[b.k].d(b)}${RUN.duel?'':' (solo: just land it)'} · ${b.claimed?(b.claimed.id===ME||b.claimed.id==='me'?'<b class="pos">CLAIMED BY YOU</b>':`<span class="help">claimed by ${esc(b.claimed.name)}</span>`):'<span class="pos">open</span>'}`);
+  const bk=RUN.phase==='shop'?null:RUN.bossNow; if(bk) parts.push(`<span class="neg">HANDICAP</span> · ${hcText(bk)}`);
+  el.style.display=parts.length?'block':'none'; el.innerHTML=parts.join('<br>'); }
+
 // ============ PHASE 5: AUCTIONS (client side) ============
 const myAuction=()=>{ const A=RUN.duel&&room.auction; return A&&A.n===RUN.round?A:null; };
 async function sealBid(amt){   // amt 0 = withdraw. Your bid is held (escrow) until the auction closes.
@@ -949,7 +1013,8 @@ function renderClassPick(){
 function enterShop(){
   RUN.phase='shop'; RUN.swap=null; RUN.rerolls=0; RUN.shop=rollShop(poolNow(),Math.random,shopSize(RUN.cls));
   if(!RUN.duel&&RUN.round%DRAFT_EVERY===0) RUN.cache=drawPile(RUN.pool,SOLO_CACHE); RUN.timeLeft=SHOP_SECS; RUN.sel=-1; RUN.msg=''; G=null;
-  RUN.bm=null; RUN.bidAmt=0;
+  RUN.bm=null; RUN.bidAmt=0; RUN.bossNow=null;
+  RUN.sb=!RUN.duel&&RUN.round>=BOUNTY_FROM?rollBounty(RUN.round):null;   // solo: a personal bounty
   if(!RUN.duel&&RUN.round>=AUC_FROM&&RUN.round%SOLO_MARKET_EVERY===0){ const ls=LEGS.filter(k=>RUN.pool[k]>0); if(ls.length) RUN.bm={k:ls[Math.random()*ls.length|0]}; }
   ['pick','result','over'].forEach(o=>$(o).style.display='none'); if(RUN.duel) deliverIncoming(); render();
 }
@@ -1006,7 +1071,12 @@ function startPlay(){
   if(!RUN.cls) chooseClass(RUN.clsOpts[0]);
   dropPending(true);
   RUN.phase='play'; RUN.sel=-1; RUN.pick=null; RUN.flash='';
-  G={deck:shuffle(RUN.deck.map(c=>({...c}))), hand:[], sel:new Set(), hands:HANDS, discards:discardsFor(RUN.grid,RUN.cls), discarded:0, score:0, handSize:handSizeFor(RUN.grid,RUN.cls),
+  const B=RUN.duel&&room.boss, bk=B&&B.n===RUN.round&&B.leader===ME&&B.pick?B.pick:null; RUN.bossNow=bk;
+  if(bk&&bk.k==='toll'&&RUN.tollPaid!==RUN.round){ RUN.tollPaid=RUN.round; const t=Math.min(TOLL,RUN.money); RUN.money-=t;
+    if(t) NET.push(rp('inbox/'+B.picker),{cash:t, note:`Toll Gate: ${myName()} paid you $${t}.`}); }
+  const nH=HANDS-(bk&&bk.k==='onehand'?1:0);
+  G={deck:shuffle(RUN.deck.map(c=>({...c}))), hand:[], sel:new Set(), hands:nH, handsMax:nH, discards:Math.max(0,discardsFor(RUN.grid,RUN.cls)-(bk&&bk.k==='nodisc'?2:0)), discarded:0, score:0,
+     handSize:handSizeFor(RUN.grid,RUN.cls)-(bk&&bk.k==='small'?1:0),
      played:[], busy:false, auto:false, over:false, sortBy:(G&&G.sortBy)||RUN.sortBy||'rank', timeLeft:PLAY_SECS*(RUN.duel?T_SCALE:1), speed:1, log:[]};
   ['pick','result'].forEach(o=>$(o).style.display='none'); draw(); render();
 }
@@ -1015,7 +1085,7 @@ function sortHand(){ const si=c=>SUITS.indexOf(c.s);
   G.hand.sort(G.sortBy==='rank'?(a,b)=>b.r-a.r||si(a)-si(b):(a,b)=>si(a)-si(b)||b.r-a.r); }
 const selected=()=>G.hand.filter(c=>G.sel.has(c.id));
 function behind(){ if(!RUN.duel) return SOLO_HULL-RUN.hull; const hs=aliveIds().map(id=>room.players[id].hull); return Math.max(0,Math.max(...hs)-RUN.hull); }
-const ctxNow=(real)=>({first:G.hands===HANDS, last:G.hands===1, played:HANDS-G.hands, prevKey:G.log.length?G.log[G.log.length-1].key:null,
+const ctxNow=(real)=>({first:G.hands===G.handsMax, last:G.hands===1, played:G.handsMax-G.hands, boss:RUN.bossNow||null, prevKey:G.log.length?G.log[G.log.length-1].key:null,
   money:RUN.money, discarded:G.discarded, discardsLeft:G.discards, round:RUN.round, behind:behind(), preview:!real});
 const hasDice=()=>RUN.grid.some(g=>g&&MODS[g.k].rand);
 function toggle(id){ if(G.busy||G.over) return; if(G.sel.has(id)) G.sel.delete(id); else if(G.sel.size<MAX_PLAY) G.sel.add(id); }
@@ -1026,7 +1096,7 @@ function discard(){
 async function launch(cards){
   if(G.busy||G.over||G.hands<=0) return;
   cards=cards||selected(); if(!cards.length) return;
-  const st=scoreFull(cards,RUN.grid,ctxNow(true)), ids=new Set(cards.map(c=>c.id));
+  const st=scoreFull(cards,RUN.grid,ctxNow(true)), ids=new Set(cards.map(c=>c.id)); claimBounty(st);
   G.hand=G.hand.filter(c=>!ids.has(c.id)); G.sel.clear(); G.hands--; G.busy=true;
   await animate(st,cards);
   if(G.over) return;   // the round was closed (duel deadline) while this hand was scoring
@@ -1037,13 +1107,19 @@ async function launch(cards){
 }
 async function autoPlay(){ const g=G; g.auto=true; g.speed=0.35; g.sel.clear();
   while(G===g&&!g.over&&g.hands>0&&g.hand.length) await launch(bestPlay(g.hand,RUN.grid,ctxNow()).cards); }
+function myBounty(){ if(!RUN.duel) return RUN.sb; const b=room.bounty; return b&&b.n===RUN.round?b:null; }
+async function claimBounty(st){ const b=myBounty(); if(!b||b.claimed||!BOUNTIES[b.k].ok(st,b)) return;
+  if(!RUN.duel){ b.claimed={id:'me',name:'You'}; RUN.flash=`Bounty claimed: +$${b.pay} at payday.`; return; }
+  const res=await NET.tx(rp('bounty'),x=>x&&x.n===b.n&&!x.claimed?Object.assign(x,{claimed:{id:ME,name:myName(),t:now()}}):undefined);
+  if(res.committed) RUN.flash=`Bounty claimed! +$${b.pay} at the reveal.`; }
 function endRound(){
   if(RUN.duel){ G.over=true; const R=room.round; if(!R||R.n!==RUN.round||R.phase!=='launch') return;
     RUN.phase='waiting'; NET.set(rp(`scores/${RUN.round}/${ME}`),{score:G.score,hands:G.log.length}); render(); return renderWaiting(); }
   G.over=true; const target=targetFor(RUN.round), won=G.score>=target, dmg=damage(RUN.round,G.score,target);
   RUN.hull=Math.max(0,RUN.hull-dmg);
   onRoundEnd(RUN.grid,won);
-  const pay=payday(RUN.grid,RUN.money,won,G.log.length,G.score>=2*target,RUN.cls); RUN.money+=pay.total;
+  const pay=payday(RUN.grid,RUN.money,won,G.log.length,G.score>=2*target,RUN.cls);
+  if(RUN.sb&&RUN.sb.claimed){ pay.wanted=RUN.sb.pay; pay.total+=pay.wanted; } RUN.money+=pay.total;
   RUN.history.push({round:RUN.round,score:G.score,target,won,dmg});
   RUN.phase='result'; RUN.sortBy=G.sortBy;
   const dead=RUN.hull<=0, last=RUN.round>=ROUNDS;
@@ -1051,7 +1127,7 @@ function endRound(){
   $('resBody').innerHTML=`Score <b class="yel">${fmt(G.score)}</b> / ${fmt(target)}${G.auto?' <small class="help">(timer auto-played)</small>':''}<br>
     ${won?'':`<span class="neg">Hull −${dmg}</span>${target>=2*G.score?' <small class="help">(under half the target: +1)</small>':''} → ${RUN.hull} left<br>`}
     <table class="hist" style="margin:8px 0">${G.log.map((h,i)=>`<tr><td>${i+1}. ${h.name}</td><td class="r"><span class="cy">${h.thrust}</span>×<span class="mg">${fmtO(h.oc)}</span></td><td class="r yel">${fmt(h.total)}</td></tr>`).join('')}</table>
-    ${dead||last?'':`<div class="help">PAYDAY: base $${pay.base}${pay.win?` + win $${pay.win}`:''} + interest $${pay.interest}${pay.salvage?` + salvage $${pay.salvage}`:''}${pay.bounty?` + bounty $${pay.bounty}`:''}${pay.ship?` + ship $${pay.ship}`:''} = <b class="yel">+$${pay.total}</b> (you have $${RUN.money})</div>`}`;
+    ${dead||last?'':`<div class="help">PAYDAY: base $${pay.base}${pay.win?` + win $${pay.win}`:''} + interest $${pay.interest}${pay.salvage?` + salvage $${pay.salvage}`:''}${pay.bounty?` + hunter $${pay.bounty}`:''}${pay.wanted?` + bounty $${pay.wanted}`:''}${pay.ship?` + ship $${pay.ship}`:''} = <b class="yel">+$${pay.total}</b> (you have $${RUN.money})</div>`}`;
   $('nextBtn').textContent=dead||last?'See results ▶':'To the shop ▶';
   $('result').style.display='flex'; render();
 }
@@ -1082,6 +1158,7 @@ async function animate(st,cards){
   const per=st.steps.length>12?0.65:1;
   for(const s of st.steps){
     if(s.card!=null){ ANIM.lit=s.card; ANIM.cell=-1; ANIM.T+=s.t; ANIM.pop='+'+s.t; render(); bump('thrV'); }
+    else if(s.damp){ ANIM.lit=-1; ANIM.cell=-1; ANIM.O*=s.x; render(); bump('ocV'); }
     else { ANIM.lit=-1; ANIM.cell=s.cell;
       if(s.relay){ ANIM.pop='RELAY'; ANIM.pc='var(--yellow)'; }
       else { if(s.t) ANIM.T+=s.t; if(s.o) ANIM.O+=s.o; if(s.x) ANIM.O*=s.x;
@@ -1127,7 +1204,8 @@ function render(){
     if(fire) cls+=' fire';
     return `<div class="${cls}" data-act="cell" data-i="${i}"${fire?` data-pop="${ANIM.pop}" style="--pc:${ANIM.pc}"`:''}><span class="ord">${i+1}${i>=GRID?' BAY':''}</span>${g?px('m_'+g.k)+`<span class="nm">${MODS[g.k].n}</span>`+(g.v?`<span class="gv">+${g.v}</span>`:''):''}</div>`;
   }).join('');
-  if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; } else renderShop();
+  renderNotice();
+  if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; $('bossBox').style.display='none'; } else renderShop();
 }
 function renderShop(){
   const s=RUN.sel>=0&&RUN.grid[RUN.sel];
@@ -1150,7 +1228,7 @@ function renderShop(){
     return `<button class="offer up" data-act="buyup" data-slot="${i}" ${RUN.money<U.cost?'disabled':''}><span class="spr">${px(u.k==='refit'?u.s:'up_'+u.k)}</span>
       <span><b class="n">${U.n}</b><span class="help">card upgrade</span><br>${U.d(u)}</span><span class="pr">$${U.cost}</span></button>`; }).join('');
   const rc=rerollCost(RUN.cls,(RUN.rerolls||0)+1); $('rerollBtn').textContent=rc?`Reroll $${rc}`:'Reroll FREE'; $('rerollBtn').disabled=RUN.money<rc;
-  renderDraft(); renderDock(); renderAuction();
+  renderDraft(); renderDock(); renderAuction(); renderBoss();
   $('shopMsg').textContent=RUN.msg||'';
   if(RUN.duel){ const R=room.round||{}, alive=aliveIds(), nReady=alive.filter(id=>room.players[id].ready===R.n).length, me=room.players[ME].ready===R.n;
     $('readyBtn').textContent=me?`Ready ✓ ${nReady}/${alive.length}`:`Ready ▶ ${nReady}/${alive.length}`; $('readyBtn').disabled=me;
@@ -1223,7 +1301,7 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
     else if(a==='cache') takeCache(el.dataset.k); else if(a==='dpick') draftPick(el.dataset.k);
     else if(a==='bamt'){ RUN.bidAmt=Math.max(1,(RUN.bidAmt||1)+(+el.dataset.d)); }
     else if(a==='seal'){ sealBid(RUN.bidAmt); return; } else if(a==='unseal'){ RUN.bidAmt=0; sealBid(0); return; }
-    else if(a==='lbid'){ liveBid(); return; } else if(a==='bmbuy') buyMarket();
+    else if(a==='lbid'){ liveBid(); return; } else if(a==='boss'){ pickBoss(+el.dataset.i); return; } else if(a==='bmbuy') buyMarket();
     else if(a==='list') listModule(); else if(a==='buyl') buyListing(el.dataset.id); else if(a==='cancl') cancelListing(el.dataset.id);
     else if(a==='lp'){ const g=RUN.grid[RUN.sel]; if(g) RUN.listPrice=Math.max(1,(RUN.listPrice||g.paid)+(+el.dataset.d)); }
     else if(a==='pickc') pickCard(+el.dataset.id); else if(a==='pickx') RUN.pick=null;
