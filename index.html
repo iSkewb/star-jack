@@ -144,6 +144,7 @@ h3.org{color:var(--orange)!important}
   <div class="box" id="roomBox" style="display:none">
     <h3>Room <span id="roomCode" class="yel" style="font-size:18px"></span></h3>
     <div id="plist"></div><br>
+    <div class="row" style="margin-bottom:8px">Host pacing <button data-act="pace" id="paceBtn"></button> <span class="help" id="paceHelp"></span></div>
     <div id="hostCtl" class="row"><button class="go big" data-act="startMatch">Start match</button></div>
     <div id="waitMsg" class="help">Waiting for the host to start…</div>
   </div>
@@ -154,7 +155,7 @@ h3.org{color:var(--orange)!important}
     <div class="row"><button class="go big" data-act="start">New run</button> <span class="help" id="bestLine"></span></div>
   </div>
   <div class="box help">
-    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13.<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
+    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13.<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
     Each hand scores <b class="cy">Thrust</b> × <b class="mg">Overclock</b>. Then the modules on your ship fire in order, slot 1 to 6, so <b>placement matters</b>: multipliers hit harder late, some modules boost their neighbours, and a Mirror copies the one to its right. You only get <b>6 slots</b>, so keep your best.
   </div>
   <details class="box"><summary>▶ HAND TABLE</summary><table id="handTable" style="margin-top:8px"></table></details>
@@ -187,6 +188,7 @@ h3.org{color:var(--orange)!important}
           <div id="shopMsg" class="neg"></div>
           <div class="row" style="justify-content:space-between;margin-top:6px">
             <button data-act="reroll" id="rerollBtn">Reroll</button>
+            <button data-act="forceLaunch" id="forceBtn" style="display:none" title="Start the launch even if not everyone is ready">Force launch</button>
             <button class="go big" data-act="launchRound" id="readyBtn">Launch ▶</button>
           </div>
         </div>
@@ -583,7 +585,7 @@ function getName(){ const n=$('nameIn').value.trim(); if(!n){ lobbyErr('Enter a 
 function createRoom(){
   const name=getName(); if(!name||!NET) return;
   const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
-  NET.set(`starjack/rooms/${code}`,{host:ME,state:'lobby',created:now(),players:{[ME]:{name,joinedAt:now()}}}).then(()=>enterRoom(code,name));
+  NET.set(`starjack/rooms/${code}`,{host:ME,state:'lobby',created:now(),paced:true,players:{[ME]:{name,joinedAt:now()}}}).then(()=>enterRoom(code,name));
 }
 function joinRoom(){ const name=getName(); if(!name||!NET) return; const code=$('codeIn').value.trim().toUpperCase(); if(code.length!==4) return lobbyErr('Room codes are 4 letters.'); enterRoom(code,name); }
 function enterRoom(code,name){
@@ -616,6 +618,8 @@ function onRoom(){
     const ps=Object.entries(room.players).sort((a,b)=>a[1].joinedAt-b[1].joinedAt);
     $('plist').innerHTML=ps.map(([id,p],k)=>`<div>${id===room.host?'<span class="yel">HOST</span>':'<span class="help">P'+(k+1)+'</span>'} <span class="${id===ME?'yel':''}">${esc(p.name)}</span></div>`).join('')+`<div class="help">${ps.length}/${MAX_PLAYERS} pilots · share the code with friends</div>`;
     const host=room.host===ME; $('hostCtl').style.display=host?'flex':'none'; $('waitMsg').style.display=host?'none':'block';
+    $('paceBtn').textContent=room.paced?'ON':'off'; $('paceBtn').className=room.paced?'on':''; $('paceBtn').disabled=!host;
+    $('paceHelp').textContent=room.paced?'no shop timer; the host starts each round':`${SHOP_SECS}s shop timer; rounds run on their own`;
   }
   if((room.state==='play'||room.state==='over')&&!RUN&&room.players[ME]&&room.players[ME].alive!==undefined) startDuelRun();
   if(RUN&&RUN.duel){ processInbox(); syncDuel(); }
@@ -679,10 +683,11 @@ function onReveal(R){
     const pay=payday(RUN.grid,RUN.money,won,G?G.log.length:0,won&&my>=2*th,RUN.cls); RUN.money+=pay.total; RUN.lastPay=pay; }
   if(me.alive!==false&&RUN.lastPay){ const pay=RUN.lastPay;
     html+=`<div class="help" style="margin-top:8px">PAYDAY: base $${pay.base}${pay.win?` + win $${pay.win}`:''} + interest $${pay.interest}${pay.salvage?` + salvage $${pay.salvage}`:''}${pay.bounty?` + bounty $${pay.bounty}`:''}${pay.ship?` + ship $${pay.ship}`:''} = <b class="yel">+$${pay.total}</b> (you have $${RUN.money})</div>`; }
-  html+=`<div class="help" id="nextIn" style="margin-top:6px"></div>`;
+  html+=`<div class="help" id="nextIn" style="margin-top:6px"></div>`+nextRoundBtn();
   RUN.history.push({round:R.n,score:mine?(mine.a===ME?mine.sa:mine.sb):0,won});
   $('resBody').innerHTML=html; $('nextBtn').style.display='none'; $('result').style.display='flex';
 }
+const nextRoundBtn=()=>room.paced&&room.host===ME&&room.state==='play'?`<br><button class="go big" data-act="nextRound">Start next round ▶</button>`:'';
 function standings(){
   const tot=id=>Object.values(room.scores||{}).reduce((a,r)=>a+((r&&r[id]&&r[id].score)||0),0);
   const k=p=>[p.alive?1:0, p.alive?p.hull:(p.outRound||0), p.total];
@@ -703,7 +708,7 @@ function renderStandings(){
   const R=room.round||{};
   $('final').innerHTML=`<table class="hist">${st.map((p,i)=>`<tr class="${p.id===ME?'yel':''}"><td>${i+1}. ${esc(p.name)}</td><td class="r">${p.alive?`hull ${p.hull}`:`<span class="neg">out R${p.outRound}</span>`}</td><td class="r help">${fmt(p.total)}</td></tr>`).join('')}</table>
     <div class="help" style="margin-top:6px">${final?`${R.n||0} rounds played.`:`Round ${R.n} · ${R.phase}`} Right column: total score.</div>`;
-  $('overBtns').innerHTML=`<button data-act="home">Leave</button>`;
+  $('overBtns').innerHTML=`<button data-act="home">Leave</button>`+(!final&&R.phase==='reveal'?nextRoundBtn().replace('<br>',''):'');
   $('result').style.display='none'; $('over').style.display='flex';
 }
 
@@ -726,7 +731,7 @@ function hostTick(){
     if(D&&D.n===R.n&&!D.done) return;   // the draft finishes before anyone launches
     const A=room.auction, aucOpen=A&&A.n===R.n&&!A.closed;
     if(aucOpen&&A.kind==='live'){ if(now()>A.ends) hostCloseAuction(A); return; }   // the live war ends before anyone launches
-    const ready=alive.every(id=>room.players[id].ready===R.n); if(now()<R.ends&&!ready) return;
+    const ready=R.force||alive.every(id=>room.players[id].ready===R.n); if((room.paced||now()<R.ends)&&!ready) return;
     if(aucOpen){ hostCloseAuction(A); return; }   // sealed bids open when the shop closes
     hostDone.add(key);
     NET.update(rp('round'),{phase:'launch', ends:now()+(PLAY_SECS*T_SCALE+PLAY_GRACE)*1000, pairs:pairUp(alive,room.met||{})});
@@ -734,7 +739,7 @@ function hostTick(){
     const sc=(room.scores||{})[R.n]||{}; if(now()<R.ends&&!alive.every(id=>sc[id])) return;
     hostDone.add(key); hostReveal(R,sc,alive);
   } else if(R.phase==='reveal'){
-    if(now()<R.ends) return; hostDone.add(key);
+    if(room.paced?!R.go:now()<R.ends) return; hostDone.add(key);   // paced: wait for the host's button
     if(aliveIds().length<=1||R.n>=MAX_DUEL_ROUNDS){ NET.update(`starjack/rooms/${ROOM}`,{state:'over'}); return; }
     const n=R.n+1, al=aliveIds(), up={round:{n, phase:'shop', ends:now()+SHOP_SECS*T_SCALE*1000}};
     const legs=LEGS.filter(k=>(room.pool||{})[k]>0);
@@ -1148,7 +1153,8 @@ function renderShop(){
   renderDraft(); renderDock(); renderAuction();
   $('shopMsg').textContent=RUN.msg||'';
   if(RUN.duel){ const R=room.round||{}, alive=aliveIds(), nReady=alive.filter(id=>room.players[id].ready===R.n).length, me=room.players[ME].ready===R.n;
-    $('readyBtn').textContent=me?`Ready ✓ ${nReady}/${alive.length}`:`Ready ▶ ${nReady}/${alive.length}`; $('readyBtn').disabled=me; }
+    $('readyBtn').textContent=me?`Ready ✓ ${nReady}/${alive.length}`:`Ready ▶ ${nReady}/${alive.length}`; $('readyBtn').disabled=me;
+    const fb=$('forceBtn'); fb.style.display=room.paced&&room.host===ME&&nReady<alive.length?'':'none'; }
   else { $('readyBtn').textContent='Launch ▶'; $('readyBtn').disabled=false; }
   $('poolInfo').textContent=`· interest: $1 per $${countMod(RUN.grid,'vault')?VAULT_STEP:INTEREST_STEP} held, max $${INTEREST_CAP+VAULT_CAP*countMod(RUN.grid,'vault')}`;
   // upgrade picker
@@ -1179,7 +1185,8 @@ function renderPlay(){
 function renderTime(){
   if(!RUN||!RUN.timer) return; let t;
   if(RUN.duel){ const R=room&&room.round; if(!R) return; t=RUN.phase==='play'&&G?G.timeLeft:(R.ends-now())/1000;
-    if(RUN.phase==='reveal'){ const el=$('nextIn'); if(el) el.textContent=`Next round in ${Math.max(0,Math.ceil(t))}s`; } }
+    if(RUN.phase==='reveal'){ const el=$('nextIn'); if(el) el.textContent=room.paced?(room.host===ME?'Take a breather. Start the next round when everyone is ready.':'Waiting for the host to start the next round…'):`Next round in ${Math.max(0,Math.ceil(t))}s`; }
+    if(room.paced&&RUN.phase!=='play'){ $('timeWrap').style.display='none'; return; } }
   else t=RUN.phase==='play'&&G?G.timeLeft:RUN.timeLeft;
   t=Math.max(0,Math.ceil(t)); const el=$('time'); el.textContent=t+'s'; el.className=t<=10?'neg':''; }
 function renderLobby(){
@@ -1200,6 +1207,9 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
   if(a==='create') return createRoom();
   if(a==='join') return joinRoom();
   if(a==='startMatch') return startMatch();
+  if(a==='pace'){ if(room&&room.host===ME&&room.state==='lobby') NET.update(`starjack/rooms/${ROOM}`,{paced:!room.paced}); return; }
+  if(a==='nextRound'){ if(room&&room.host===ME&&room.round&&room.round.phase==='reveal') NET.update(rp('round'),{go:true}); el.disabled=true; return; }
+  if(a==='forceLaunch'){ if(room&&room.host===ME&&room.round&&room.round.phase==='shop') NET.update(rp('round'),{force:true}); return; }
   if(a==='start'){ if(ROOM) return; return newRun(); }
   if(a==='home'){ if(ROOM) return location.reload(); RUN=null; G=null; show('lobby'); return renderLobby(); }
   if(!RUN) return;
