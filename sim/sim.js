@@ -68,7 +68,7 @@ function playRound(b,ctxExtra,bounty,claimT){ // human-ish play: best play with 
 }
 function match(N,opts={}){
   const archs=Object.keys(ARCH), bots=Array.from({length:N},(_,i)=>newBot('p'+i,opts.arch?opts.arch[i%opts.arch.length]:pick(archs)));
-  const pool=newPool(); let met={}, prevScores={}; const ev={rounds:0,duels:0,blowout3:0,capped:0,ghost:0,auc:[],bounty:[],boss:[],hexTargets:[],firstOut:0,leader5:null,pileOn:0,secs:0,scoreByRound:{},cutoffs:0,legWinners:[]};
+  const pool=newPool(); let met={}, prevScores={}, last={}; const ev={rounds:0,duels:0,blowout3:0,capped:0,ghost:0,auc:[],bounty:[],boss:[],hexTargets:[],firstOut:0,leader5:null,pileOn:0,secs:0,scoreByRound:{},cutoffs:0,legWinners:[]};
   for(const b of bots){ const ch=classChoices(); b.cls=opts.cls||pick(ch); b.grid=Array(slotsFor(b.cls)).fill(null); const d=CLASSES[b.cls].hull||0; b.hull+=d; b.maxHull+=d; }
   for(let r=1;r<=MAX_DUEL_ROUNDS;r++){
     const al=bots.filter(b=>b.alive); if(al.length<=1) break; ev.rounds=r;
@@ -104,16 +104,20 @@ function match(N,opts={}){
       const res=playRound(b,ctx,bounty,claims); scores[b.id]=res.score; b.total+=res.score; b.scores.push(res.score); b._hands=res.log.length; ev.secs=Math.max(ev.secs,0)+0; b._secs=res.secs; (ev.scoreByRound[r]=ev.scoreByRound[r]||[]).push(res.score); }
     const launchSecs=Math.max(...al.map(b=>b._secs)); ev.secs+=launchSecs+ (opts.shopSecs||40) + 12;
     if(bounty){ claims.sort((a,b)=>a.t-b.t); const c=claims[0]; ev.bounty.push({k:bounty.k,claimed:!!c,byLeader:c?al.slice().sort((a,b)=>b.hull-a.hull)[0].id===c.id:false}); if(c){ const b=bots.find(x=>x.id===c.id); b.money+=bounty.pay; b.bounties++; } }
-    const pairs=pairUp(al.map(b=>b.id),met), ghostFor=a=>{ const o=al.filter(x=>x.id!==a); const f=pick(o); return {from:f.id,score:prevScores[f.id]!=null?prevScores[f.id]:scores[f.id]}; };
+    const swiss=()=>{ // pair neighbours in the standings (hull, then total), avoiding an immediate rematch when a swap fixes it
+      const o=al.slice().sort((a,b)=>b.hull-a.hull||b.total-a.total||R()-0.5).map(b=>b.id), ps=[];
+      for(let i=0;i+1<o.length;i+=2){ if(i+2<o.length&&last[o[i]]===o[i+1]){ [o[i+1],o[i+2]]=[o[i+2],o[i+1]]; } ps.push([o[i],o[i+1]]); }
+      if(o.length%2) ps.push([o[o.length-1],null]); return ps; };
+    const pairs=opts.pairing==='swiss'?swiss():pairUp(al.map(b=>b.id),met), ghostFor=a=>{ const o=al.filter(x=>x.id!==a); const f=pick(o); return {from:f.id,score:prevScores[f.id]!=null?prevScores[f.id]:scores[f.id]}; };
     const res=resolveDuels(r,pairs,scores,ghostFor);
-    for(const d of res){ met[meetKey(d.a,d.b)]=(met[meetKey(d.a,d.b)]||0)+1; ev.duels++; if(d.b==null) ev.ghost++;
+    for(const d of res){ if(d.b!=null){ last[d.a]=d.b; last[d.b]=d.a; } met[meetKey(d.a,d.b)]=(met[meetKey(d.a,d.b)]||0)+1; ev.duels++; if(d.b==null) ev.ghost++;
       const hi=Math.max(d.sa,d.sb), lo=Math.min(d.sa,d.sb); if(lo>0&&hi>=3*lo) ev.blowout3++; if(d.dmgA===DMG_CAP||d.dmgB===DMG_CAP) ev.capped++; if(lo>0&&lo>=0.8*hi) ev.close=(ev.close||0)+1; ev.dmg=(ev.dmg||0)+d.dmgA+d.dmgB;
       for(const [id,dm,won] of [[d.a,d.dmgA,d.win===d.a],[d.b,d.dmgB,d.win===d.b]]){ if(id==null) continue; const b=bots.find(x=>x.id===id);
         b.hull=Math.max(0,b.hull-dm); if(won) b.wins++; onRoundEnd(b.grid,won);
         const my=scores[id], th=id===d.a?d.sb:d.sa; const p=payday(b.grid,b.money,won,b._hands,won&&my>=2*th,b.cls); b.money+=p.total;
         if(b.hull<=0){ b.alive=false; b.outRound=r; if(!ev.firstOut) ev.firstOut=r; } } }
     prevScores=scores;
-    if(r===5){ const l=bots.filter(b=>b.alive).sort((a,b)=>b.hull-a.hull||b.total-a.total)[0]; ev.leader5=l&&l.id; }
+    if(r===5){ const o5=bots.filter(b=>b.alive).sort((a,b)=>b.hull-a.hull||b.total-a.total); ev.leader5=o5[0]&&o5[0].id; ev.bottom5=o5.slice(Math.ceil(o5.length/2)).map(b=>b.id); }
   }
   const st=bots.slice().sort((a,b)=>(b.alive-a.alive)||(b.alive?b.hull-a.hull:b.outRound-a.outRound)||b.total-a.total);
   ev.winner=st[0].id; ev.bots=bots.map(b=>({id:b.id,arch:b.arch,cls:b.cls,place:st.indexOf(b)+1,legs:b.legs,bounties:b.bounties,hexHits:b.hexHits,outRound:b.outRound,legPaid:b.legPaid,legKeys:b.legKeys||[]}));
