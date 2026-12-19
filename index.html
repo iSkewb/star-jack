@@ -43,7 +43,7 @@ details summary{cursor:pointer;font-family:var(--pixel);font-size:10px;color:var
 details summary::-webkit-details-marker{display:none}
 .cat td{vertical-align:top;font-size:18px;padding:3px 4px;border-bottom:1px dashed var(--dim)}
 .rar{font-family:var(--pixel);font-size:7px;padding:1px 3px;border:1px solid}
-.rar.c{color:var(--muted)}.rar.u{color:var(--cyan)}.rar.r{color:var(--yellow)}
+.rar.c{color:var(--muted)}.rar.u{color:var(--cyan)}.rar.r{color:var(--yellow)}.rar.L{color:var(--orange);background:#2a1400}
 
 /* ---- run ---- */
 #run{max-width:860px;margin:0 auto;padding:0 6px 16px}
@@ -120,6 +120,8 @@ input{background:#000;color:var(--text);border:2px solid var(--line);border-radi
 .dk img.px{width:24px;height:24px}
 .dorder{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.dorder span{border:1px solid var(--dim);padding:1px 5px;font-size:17px}.dorder span.now{border-color:var(--yellow);color:var(--yellow)}.dorder span.done{opacity:.5}
 #listPrice{width:70px}
+h3.org{color:var(--orange)!important}
+.offer.leg{border:2px solid var(--orange);background:#120800;cursor:default}
 #pickCards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
 @media (hover:none){ #keys{display:none} }
 </style>
@@ -129,7 +131,7 @@ input{background:#000;color:var(--text);border:2px solid var(--line);border-radi
 
 <div id="lobby">
   <h1>STAR JACK</h1>
-  <div class="sub">POKER IN DEEP SPACE<br><span class="help" style="font-family:var(--term);font-size:18px">Phase 4 · classes, draft and trade dock</span> <span class="blink">_</span></div>
+  <div class="sub">POKER IN DEEP SPACE<br><span class="help" style="font-family:var(--term);font-size:18px">Phase 5 · legendary auctions</span> <span class="blink">_</span></div>
   <div class="suits"><img class="px" data-spr="ore"><img class="px" data-spr="ice"><img class="px" data-spr="crystal"><img class="px" data-spr="helium"></div>
   <div id="modeNote" class="note" style="display:none"></div>
   <div class="box">
@@ -152,7 +154,7 @@ input{background:#000;color:var(--text);border:2px solid var(--line);border-radi
     <div class="row"><button class="go big" data-act="start">New run</button> <span class="help" id="bestLine"></span></div>
   </div>
   <div class="box help">
-    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>.<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
+    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13.<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
     Each hand scores <b class="cy">Thrust</b> × <b class="mg">Overclock</b>. Then the modules on your ship fire in order, slot 1 to 6, so <b>placement matters</b>: multipliers hit harder late, some modules boost their neighbours, and a Mirror copies the one to its right. You only get <b>6 slots</b>, so keep your best.
   </div>
   <details class="box"><summary>▶ HAND TABLE</summary><table id="handTable" style="margin-top:8px"></table></details>
@@ -174,6 +176,7 @@ input{background:#000;color:var(--text);border:2px solid var(--line);border-radi
     <div id="grid"></div>
     <div id="side">
       <div class="box" id="draftBox" style="display:none;border-color:var(--yellow);box-shadow:4px 4px 0 #665500"></div>
+      <div class="box" id="aucBox" style="display:none;border-color:var(--orange);box-shadow:4px 4px 0 #663300"></div>
       <div class="box" id="pilotsBox" style="display:none"><h3>Pilots</h3><div id="pilots"></div></div>
       <div id="shopPane">
         <div class="box" id="selBox"></div>
@@ -237,8 +240,8 @@ const INTEREST_STEP = 5, INTEREST_CAP = 5; // $1 per $5 held at payday, max $5
 const REROLL_COST = 2, SELL_FRAC = 0.5;
 const GRID_ROWS = 2, GRID_COLS = 3, GRID = 6;   // 6 module slots: you have to choose your best
 const SHOP_MODS = 4, SHOP_UPS = 2;         // offers per shop
-const COPIES = {c:3, u:2, r:1};            // copies of each module in the pool
-const RARITY_W = {c:62, u:28, r:10};       // offer odds by rarity
+const COPIES = {c:3, u:2, r:1, L:1};       // copies of each module in the pool (L = legendary: auction only, one per match)
+const RARITY_W = {c:62, u:28, r:10};       // offer odds by rarity (legendaries never appear in the shop)
 const PLATING = 15, VAULT_STEP = 3, VAULT_CAP = 4, BOUNTY = 3, SALVAGE = 2;
 
 const SUITS = ['ore','ice','crystal','helium'];
@@ -345,7 +348,24 @@ const MODS = {
              fx:(st,i)=>{ const n=adjType(st.grid,i,'cargo'); return n?{t:20*n}:null; }},
   vault:    {n:'Interest Vault', ty:'cargo', rar:'u', cost:5, econ:1, d:`Payday: interest is $1 per $${VAULT_STEP} held (not $5), and the cap is $${VAULT_CAP} higher.`},
   salvage:  {n:'Salvage Rig',    ty:'cargo', rar:'c', cost:4, econ:1, d:`Payday: +$${SALVAGE} for each hand you played.`},
+  // Legendary (Phase 5): auction only, one copy per match. cost = solo black-market price and the base for scrap value.
+  quasar:   {n:'Quasar Heart',   ty:'engine', rar:'L', cost:14, d:'×3 Overclock.', fx:()=>({x:3})},
+  paradox:  {n:'Paradox Drive',  ty:'engine', rar:'L', cost:12, d:'×1.5 Overclock on your 2nd hand, ×2 on your 3rd, ×2.5 on your 4th.',
+             fx:st=>st.ctx.played>0?{x:1+0.5*st.ctx.played}:null},
+  tidal:    {n:'Tidal Lock',     ty:'engine', rar:'L', cost:13, d:'×2 Overclock, or ×4 if this hand is the same type as your previous hand.',
+             fx:st=>({x:st.ctx.prevKey===st.key?4:2})},
+  horizon:  {n:'Event Horizon',  ty:'fuel',   rar:'L', cost:12, d:'×0.6 more Overclock for each discard you still have (3 left: ×2.8).',
+             fx:st=>st.ctx.discardsLeft>0?{x:Math.round((1+0.6*st.ctx.discardsLeft)*10)/10}:null},
+  dyson:    {n:'Dyson Swarm',    ty:'fuel',   rar:'L', cost:12, d:'+2 Overclock for every $1 you are holding, up to +60.',
+             fx:st=>st.ctx.money>0?{o:Math.min(60,2*st.ctx.money)}:null},
+  gravity:  {n:'Gravity Well',   ty:'sensor', rar:'L', cost:12, d:'Scoring cards add their rank value as Overclock too.',
+             fx:st=>({o:st.scoring.reduce((a,c)=>a+rankValue(c.r),0)})},
+  crown:    {n:'Crown of Stars', ty:'sensor', rar:'L', cost:13, d:'×1.25 Overclock for each scoring A, K, Q or J.',
+             fx:st=>{ const n=st.scoring.filter(c=>c.r>=11).length; return n?{x:Math.round(Math.pow(1.25,n)*100)/100}:null; }},
+  admiral:  {n:"Admiral's Flag", ty:'cargo',  rar:'L', cost:12, d:'×0.4 more Overclock for each different module type on your ship (all four: ×2.6).',
+             fx:st=>({x:Math.round((1+0.4*new Set(st.grid.filter(Boolean).map(g=>MODS[g.k].ty)).size)*10)/10})},
 };
+const LEGS=Object.keys(MODS).filter(k=>MODS[k].rar==='L');
 const UPGRADES = {
   refit:     {n:'Suit Refit',  cost:3, d:u=>`Turn one card into ${SUIT_NAME[u.s]}.`},
   tuner:     {n:'Rank Tuner',  cost:3, d:()=>'Raise one card by 1 rank (K becomes A).'},
@@ -430,13 +450,13 @@ const DRAFT_EVERY = 3, PICK_SECS = 12, SOLO_CACHE = 3;   // solo: pick 1 of 3 fr
 // order: lowest hull first; ties broken by lower total score
 function draftOrder(ps){ return ps.slice().sort((a,b)=>a.hull-b.hull||a.total-b.total).map(p=>p.id); }
 function drawPile(pool,n,rng=Math.random){ const pile=[];
-  for(let i=0;i<n;i++){ const avail=Object.keys(pool).filter(k=>pool[k]>0&&!MODS[k].econ); if(!avail.length) break;
+  for(let i=0;i<n;i++){ const avail=Object.keys(pool).filter(k=>pool[k]>0&&!MODS[k].econ&&MODS[k].rar!=='L'); if(!avail.length) break;
     const k=avail[rng()*avail.length|0]; pool[k]--; pile.push(k); }
   return pile; }
 function newPool(){ const p={}; for(const k in MODS) p[k]=COPIES[MODS[k].rar]; return p; }
 function rollShop(pool,rng=Math.random,nMods=SHOP_MODS){
   const nR={}; for(const k in MODS) nR[MODS[k].rar]=(nR[MODS[k].rar]||0)+1;
-  let avail=Object.keys(MODS).filter(k=>pool[k]>0); const mods=[];
+  let avail=Object.keys(MODS).filter(k=>pool[k]>0&&MODS[k].rar!=='L'); const mods=[];
   while(mods.length<nMods&&avail.length){
     const w=avail.map(k=>RARITY_W[MODS[k].rar]/nR[MODS[k].rar]), tot=w.reduce((a,b)=>a+b,0); let x=rng()*tot, j=0;
     while(x>w[j]&&j<w.length-1){ x-=w[j]; j++; }
@@ -452,6 +472,21 @@ function applyUpgrade(deck,u,id,newId){
   else if(u.k==='plating') c.b=(c.b||0)+PLATING; else if(u.k==='replicator') deck.push({...c,id:newId});
   return true;
 }
+// ============ AUCTIONS (Phase 5): one legendary per round ============
+const AUC_FROM = 2;                  // first round with an auction
+const LIVE_EVERY = 3, LIVE_AT = 1;   // live bidding war when round % 3 === 1: rounds 4, 7, 10, 13 (drafts are 3, 6, 9)
+const AUC_MIN = [3, 6];              // opening bid is $3–6, rolled per auction
+const LIVE_SECS = 30, SNIPE_SECS = 3, BID_STEP = 1;   // a bid in the last 3 s resets the clock to 3 s
+const SOLO_MARKET_EVERY = 2;         // solo: a black-market legendary at a fixed price every 2nd round
+const isLive = n => n>=AUC_FROM && n%LIVE_EVERY===LIVE_AT;
+const openingBid = (rng=Math.random) => AUC_MIN[0]+(rng()*(AUC_MIN[1]-AUC_MIN[0]+1)|0);
+// Sealed bids: highest wins and pays its bid; ties go to the lower hull, then the earlier bid. bids = {id:{amt,t}}
+function sealedWinner(bids,min,hullOf){
+  const bs=Object.entries(bids||{}).filter(([,b])=>b&&b.amt>=min)
+    .sort((a,b)=>b[1].amt-a[1].amt||hullOf(a[0])-hullOf(b[0])||a[1].t-b[1].t);
+  return bs.length?{id:bs[0][0],amt:bs[0][1].amt,name:bs[0][1].name||''}:null;
+}
+
 // ============ DUELS (Phase 3) ============
 const REVEAL_SECS = 10;          // how long the reveal screen stays up
 const PLAY_GRACE = 40;           // host waits this long past PLAY_SECS for slow score animations
@@ -485,7 +520,7 @@ function resolveDuels(round,pairs,scores,ghostFor){
 const $=id=>document.getElementById(id);
 const SUIT_COL={ore:'#ff8a00', ice:'#00e5ff', crystal:'#ff40c0', helium:'#2f6bff'};
 const TYPE_NAME={engine:'Engine', fuel:'Fuel', sensor:'Sensor', cargo:'Cargo'};
-const RAR_NAME={c:'common', u:'uncommon', r:'rare'};
+const RAR_NAME={c:'common', u:'uncommon', r:'rare', L:'legendary'};
 const ANIM_MS=300;
 let TIMER_ON=true, RUN=null, G=null, ANIM=null;
 try{ TIMER_ON=localStorage.getItem('sj_timer')!=='off'; }catch(e){}
@@ -615,6 +650,7 @@ function syncDuel(){
   if(RUN.phase==='spectate') renderStandings();
 }
 function returnModules(){ for(const g of RUN.grid) if(g) NET.tx(rp('pool/'+g.k),c=>(c||0)+1); RUN.grid=RUN.grid.map(()=>null); dropPending();
+  for(const x of RUN.incoming||[]) NET.tx(rp('pool/'+x.k),c=>(c||0)+1); RUN.incoming=[];
   for(const [id,o] of Object.entries(room.dock||{})) if(o.from===ME&&o.status==='open')
     NET.tx(rp('dock/'+id),x=>x&&x.status==='open'?Object.assign(x,{status:'cancelled'}):undefined).then(r=>{ if(r.committed) NET.tx(rp('pool/'+o.mod.k),c=>(c||0)+1); }); }
 function renderWaiting(){
@@ -688,7 +724,10 @@ function hostTick(){
   const key=R.n+':'+R.phase, alive=aliveIds(); if(hostDone.has(key)) return;
   if(R.phase==='shop'){
     if(D&&D.n===R.n&&!D.done) return;   // the draft finishes before anyone launches
+    const A=room.auction, aucOpen=A&&A.n===R.n&&!A.closed;
+    if(aucOpen&&A.kind==='live'){ if(now()>A.ends) hostCloseAuction(A); return; }   // the live war ends before anyone launches
     const ready=alive.every(id=>room.players[id].ready===R.n); if(now()<R.ends&&!ready) return;
+    if(aucOpen){ hostCloseAuction(A); return; }   // sealed bids open when the shop closes
     hostDone.add(key);
     NET.update(rp('round'),{phase:'launch', ends:now()+(PLAY_SECS*T_SCALE+PLAY_GRACE)*1000, pairs:pairUp(alive,room.met||{})});
   } else if(R.phase==='launch'){
@@ -698,6 +737,9 @@ function hostTick(){
     if(now()<R.ends) return; hostDone.add(key);
     if(aliveIds().length<=1||R.n>=MAX_DUEL_ROUNDS){ NET.update(`starjack/rooms/${ROOM}`,{state:'over'}); return; }
     const n=R.n+1, al=aliveIds(), up={round:{n, phase:'shop', ends:now()+SHOP_SECS*T_SCALE*1000}};
+    const legs=LEGS.filter(k=>(room.pool||{})[k]>0);
+    if(n>=AUC_FROM&&al.length>1&&legs.length){ const k=legs[Math.random()*legs.length|0], live=isLive(n); up['pool/'+k]=0;
+      up.auction={n,k,kind:live?'live':'sealed',min:openingBid(),closed:false,ends:live?now()+(LIVE_SECS*T_SCALE+2)*1000:0,bids:{},top:null}; }
     if(n%DRAFT_EVERY===0&&al.length>1){ const pool={...(room.pool||{})}, pile=drawPile(pool,al.length+1); for(const k of pile) up['pool/'+k]=pool[k];
       const tot=id=>Object.values(room.scores||{}).reduce((a,r)=>a+((r&&r[id]&&r[id].score)||0),0);
       const order=draftOrder(al.map(id=>({id,hull:room.players[id].hull,total:tot(id)})));
@@ -705,6 +747,20 @@ function hostTick(){
       up.round.ends+=order.length*PICK_SECS*T_SCALE*1000; }
     NET.update(`starjack/rooms/${ROOM}`,up);
   }
+}
+async function hostCloseAuction(A){
+  if(hostDone.has('auc'+A.n)) return; hostDone.add('auc'+A.n);
+  const hullOf=id=>(room.players[id]||{}).hull||0;
+  let late=false;   // a last-second bid pushed the live clock back: try again later
+  const res=await NET.tx(rp('auction'),x=>{ late=false; if(!x||x.n!==A.n||x.closed) return undefined;
+    if(x.kind==='live'&&now()<=x.ends){ late=true; return undefined; }
+    x.closed=true; x.win=x.kind==='live'?(x.top||null):sealedWinner(x.bids,x.min,hullOf); return x; });
+  if(!res.committed){ if(late) hostDone.delete('auc'+A.n); return; }
+  const x=res.value, m=MODS[x.k];
+  if(x.win) NET.push(rp('inbox/'+x.win.id),{mod:x.k, paid:x.win.amt, note:`You won the ${m.n} for $${x.win.amt}!`});
+  else NET.tx(rp('pool/'+x.k),c=>(c||0)+1);   // no bids: back in the vault for a later auction
+  if(x.kind==='sealed') for(const [id,b] of Object.entries(x.bids||{})) if(b&&b.amt&&(!x.win||id!==x.win.id))
+    NET.push(rp('inbox/'+id),{cash:b.amt, note:`Outbid on the ${m.n}: your $${b.amt} is refunded.`});
 }
 function hostReveal(R,sc,alive){
   const scores={}; alive.forEach(id=>scores[id]=sc[id]?sc[id].score:0);   // no score by the deadline = 0
@@ -722,10 +778,11 @@ function hostReveal(R,sc,alive){
 
 // ============ PHASE 4: FREE MODULES (draft / cache), TRADE DOCK, INBOX ============
 const myName=()=>(room&&room.players&&room.players[ME]&&room.players[ME].name)||'You';
-function giveFree(k,v,src){ const free=RUN.grid.indexOf(null);
-  if(free>=0){ RUN.grid[free]={k,paid:MODS[k].cost,v:v||0}; RUN.flash=`${src}: ${MODS[k].n} installed in slot ${free+1}.`; }
-  else { RUN.swap={k,free:true,v:v||0,src}; RUN.sel=-1; } }
-function dropPending(){   // a free module nobody found a slot for goes back to the market
+function giveFree(k,v,src,paid){ const free=RUN.grid.indexOf(null); paid=paid||MODS[k].cost;
+  if(free>=0){ RUN.grid[free]={k,paid,v:v||0}; RUN.flash=`${src}: ${MODS[k].n} installed in slot ${free+1}.`; }
+  else { RUN.swap={k,free:true,v:v||0,src,paid,prize:MODS[k].rar==='L'}; RUN.sel=-1; } }
+function dropPending(keepPrize){   // a free module nobody found a slot for goes back to the market
+  if(keepPrize&&RUN.swap&&RUN.swap.free&&RUN.swap.prize){ (RUN.incoming=RUN.incoming||[]).unshift({k:RUN.swap.k,paid:RUN.swap.paid}); RUN.swap=null; }
   if(RUN.swap&&RUN.swap.free){ const k=RUN.swap.k; if(RUN.duel) NET.tx(rp('pool/'+k),c=>(c||0)+1); else RUN.pool[k]++; }
   RUN.swap=null;
   if(!RUN.duel&&RUN.cache){ RUN.cache.forEach(k=>RUN.pool[k]++); RUN.cache=null; } }
@@ -761,7 +818,13 @@ async function cancelListing(id){
 const seenInbox=new Set();
 function processInbox(){ const ib=room&&room.inbox&&room.inbox[ME]; if(!ib||!RUN) return;
   for(const [k,v] of Object.entries(ib)){ if(seenInbox.has(k)) continue; seenInbox.add(k);
-    if(v.cash) RUN.money+=v.cash; if(v.note) RUN.flash=v.note; NET.set(rp(`inbox/${ME}/${k}`),null); } }
+    if(v.cash) RUN.money+=v.cash; if(v.note) RUN.flash=v.note;
+    if(v.mod){ if(RUN.out) NET.tx(rp('pool/'+v.mod),c=>(c||0)+1);
+      else (RUN.incoming=RUN.incoming||[]).push({k:v.mod,paid:v.paid||MODS[v.mod].cost}); }
+    NET.set(rp(`inbox/${ME}/${k}`),null); }
+  if(RUN.incoming&&RUN.incoming.length&&RUN.phase==='shop'&&!RUN.swap) deliverIncoming(); }
+// Auction prizes won during launch wait for the next shop, so your grid never changes mid-round.
+function deliverIncoming(){ while(RUN.incoming&&RUN.incoming.length&&!RUN.swap){ const x=RUN.incoming.shift(); giveFree(x.k,0,'Auction won',x.paid); } }
 function offerHTML(k,act,dis,extra){ const m=MODS[k];
   return `<button class="offer" data-act="${act}" data-k="${k}" ${dis?'disabled':''}><span class="spr">${px('m_'+k)}</span>
     <span><b class="n">${m.n}</b><span class="rar ${m.rar}">${RAR_NAME[m.rar]}</span> <span class="help">${TYPE_NAME[m.ty]}</span><br>${m.d}</span>${extra||''}</button>`; }
@@ -792,6 +855,74 @@ function renderDock(){
     :'<span class="help">Nothing listed. Select one of your modules to list it for sale; the buyer pays you directly.</span>';
 }
 
+// ============ PHASE 5: AUCTIONS (client side) ============
+const myAuction=()=>{ const A=RUN.duel&&room.auction; return A&&A.n===RUN.round?A:null; };
+async function sealBid(amt){   // amt 0 = withdraw. Your bid is held (escrow) until the auction closes.
+  const A=myAuction(); if(!A||A.closed||A.kind!=='sealed') return;
+  amt=Math.max(0,Math.floor(amt)); if(amt&&amt<A.min) return msg(`The opening bid is $${A.min}.`);
+  let prev=0;
+  const res=await NET.tx(rp('auction'),x=>{ if(!x||x.n!==A.n||x.closed) return undefined;
+    x.bids=x.bids||{}; prev=(x.bids[ME]&&x.bids[ME].amt)||0;
+    if(RUN.money+prev<amt) return undefined;
+    if(amt) x.bids[ME]={amt,t:now(),name:myName()}; else delete x.bids[ME]; return x; });
+  if(!res.committed) return msg(myAuction()&&myAuction().closed?'Too late: bidding has closed.':`Need $${amt}.`), render();
+  RUN.money+=prev-amt; msg(amt?`Sealed bid: $${amt}. It's held until the auction closes; refunded if you lose.`:'Bid withdrawn and refunded.'); render();
+}
+async function liveBid(){
+  const A=myAuction(); if(!A||A.closed||A.kind!=='live') return;
+  let paid=0, prevTop=null;
+  const res=await NET.tx(rp('auction'),x=>{ if(!x||x.n!==A.n||x.closed||now()>x.ends) return undefined;
+    if(x.top&&x.top.id===ME) return undefined;
+    const need=x.top?x.top.amt+BID_STEP:x.min; if(RUN.money<need) return undefined;
+    paid=need; prevTop=x.top||null; x.top={id:ME,name:myName(),amt:need,t:now()};
+    x.nBids=(x.nBids||0)+1; if(x.ends-now()<SNIPE_SECS*1000) x.ends=now()+SNIPE_SECS*1000; return x; });
+  if(!res.committed){ msg('Bid missed: someone got there first, or the clock ran out.'); return render(); }
+  RUN.money-=paid;
+  if(prevTop) NET.push(rp('inbox/'+prevTop.id),{cash:prevTop.amt, note:`${myName()} outbid you on the ${MODS[A.k].n}: your $${prevTop.amt} is refunded.`});
+  msg(''); render();
+}
+function buyMarket(){   // solo black market
+  const b=RUN.bm; if(!b||b.sold) return; const cost=MODS[b.k].cost;
+  if(RUN.money<cost) return msg(`Need $${cost}.`);
+  if(!RUN.grid.includes(null)) return msg('Free a slot first (scrap a module).');
+  RUN.money-=cost; RUN.pool[b.k]--; b.sold=true; giveFree(b.k,0,'Black market',cost);
+}
+function legHTML(k,extra){ const m=MODS[k];
+  return `<div class="offer leg"><span class="spr">${px('m_'+k)}</span><span><b class="n">${m.n}</b><span class="rar L">legendary</span> <span class="help">${TYPE_NAME[m.ty]}</span><br>${m.d}</span>${extra||''}</div>`; }
+function renderAuction(){
+  const box=$('aucBox');
+  if(RUN.phase!=='shop'||RUN.out){ box.style.display='none'; return; }
+  if(!RUN.duel){ const b=RUN.bm; if(!b||b.sold){ box.style.display='none'; return; } const cost=MODS[b.k].cost;
+    box.style.display='block';
+    box.innerHTML=`<h3 class="org">Black market <small>· legendary, this shop only</small></h3>${legHTML(b.k,`<span class="pr">$${cost}</span>`)}
+      <div class="row" style="margin-top:6px"><button data-act="bmbuy" ${RUN.money<cost?'disabled':''}>Buy $${cost}</button><span class="help">In a duel match these are auctioned to the highest bidder.</span></div>`;
+    return; }
+  const A=myAuction(); if(!A){ box.style.display='none'; return; }
+  box.style.display='block'; const m=MODS[A.k];
+  let body='';
+  if(A.closed){
+    body=A.win?`<div class="vsbig" style="font-size:11px">SOLD TO <span class="${A.win.id===ME?'pos':'yel'}">${A.win.id===ME?'YOU':esc(A.win.name||pname(A.win.id))}</span> FOR <span class="yel">$${A.win.amt}</span></div>`
+      :`<div class="help">No bids. It goes back in the vault for a later auction.</div>`;
+  } else if(A.kind==='sealed'){
+    const mine=(A.bids||{})[ME], n=Object.keys(A.bids||{}).length, cur=mine?mine.amt:0;
+    if(!RUN.bidAmt) RUN.bidAmt=Math.max(A.min,cur);
+    const amt=RUN.bidAmt, can=RUN.money+cur>=amt&&amt!==cur;
+    body=`<div class="help">Secret bids, opened when the shop closes. Highest bid wins and pays it; ties go to the lower hull. Losing bids are refunded. Opening bid <b class="yel">$${A.min}</b>.</div>
+      <div class="row" style="margin-top:6px"><button data-act="bamt" data-d="-1">−</button><b class="yel">$${amt}</b><button data-act="bamt" data-d="1">+</button><button data-act="bamt" data-d="5">+5</button>
+      <button data-act="seal" class="go" ${can?'':'disabled'}>${mine?'Change bid':'Seal bid'}</button>${mine?'<button data-act="unseal">Withdraw</button>':''}</div>
+      <div class="help" style="margin-top:4px">${mine?`Your sealed bid: <b class="yel">$${cur}</b> (held). `:''}${n} pilot${n===1?'':'s'} bidding.</div>`;
+  } else {
+    const top=A.top, need=top?top.amt+BID_STEP:A.min, lead=top&&top.id===ME;
+    body=`<div class="help">Open bidding. A bid in the last ${SNIPE_SECS}s resets the clock to ${SNIPE_SECS}s. Outbid pilots are refunded at once.</div>
+      <div class="vsbig" style="font-size:11px">${top?`TOP BID <span class="yel">$${top.amt}</span> · <span class="${lead?'pos':''}">${lead?'YOU':esc(top.name)}</span>`:`OPENS AT <span class="yel">$${A.min}</span>`}<br><span id="aucT" class="neg"></span></div>
+      <div class="row" style="justify-content:center"><button data-act="lbid" class="go big" ${lead||RUN.money<need?'disabled':''}>${lead?'You lead':`Bid $${need}`}</button></div>`;
+  }
+  box.innerHTML=`<h3 class="org">${A.kind==='live'?'LIVE BIDDING WAR':'Sealed auction'} <small>· one legendary, one winner</small></h3>${legHTML(A.k)}<div style="margin-top:6px">${body}</div>`;
+  renderAucTime();
+}
+function renderAucTime(){ const el=$('aucT'), A=RUN&&myAuction(); if(!el||!A||A.closed) return;
+  const t=Math.max(0,(A.ends-now())/1000); el.textContent=t>0?`${t.toFixed(t<SNIPE_SECS+0.05?1:0)}s left`:'closing…'; }
+
 function show(id){ ['lobby','run'].forEach(s=>$(s).style.display=s===id?'block':'none'); ['pick','result','over'].forEach(o=>$(o).style.display='none'); }
 function newRun(){
   RUN={cls:null, clsOpts:classChoices(), round:1, hull:SOLO_HULL, money:START_MONEY, deck:newDeck(), grid:Array(GRID).fill(null), pool:newPool(),
@@ -813,7 +944,9 @@ function renderClassPick(){
 function enterShop(){
   RUN.phase='shop'; RUN.swap=null; RUN.rerolls=0; RUN.shop=rollShop(poolNow(),Math.random,shopSize(RUN.cls));
   if(!RUN.duel&&RUN.round%DRAFT_EVERY===0) RUN.cache=drawPile(RUN.pool,SOLO_CACHE); RUN.timeLeft=SHOP_SECS; RUN.sel=-1; RUN.msg=''; G=null;
-  ['pick','result','over'].forEach(o=>$(o).style.display='none'); render();
+  RUN.bm=null; RUN.bidAmt=0;
+  if(!RUN.duel&&RUN.round>=AUC_FROM&&RUN.round%SOLO_MARKET_EVERY===0){ const ls=LEGS.filter(k=>RUN.pool[k]>0); if(ls.length) RUN.bm={k:ls[Math.random()*ls.length|0]}; }
+  ['pick','result','over'].forEach(o=>$(o).style.display='none'); if(RUN.duel) deliverIncoming(); render();
 }
 const msg=m=>{ RUN.msg=m; };
 
@@ -838,7 +971,7 @@ async function swapInto(i){
   const sw=RUN.swap, {slot,k}=sw, old=RUN.grid[i], m=MODS[k]; if(!old) return;
   const cost=sw.free?0:sw.cost, refund=scrapValue(old,RUN.cls);
   if(RUN.money+refund<cost) return msg(`Need $${cost-refund} more.`);
-  RUN.swap=null; RUN.money+=refund-cost; RUN.grid[i]={k,paid:sw.free?m.cost:cost,v:sw.v||0}; if(!sw.free) RUN.shop.mods[slot]=null; msg('');
+  RUN.swap=null; RUN.money+=refund-cost; RUN.grid[i]={k,paid:sw.free?(sw.paid||m.cost):cost,v:sw.v||0}; if(!sw.free) RUN.shop.mods[slot]=null; msg('');
   if(!RUN.duel){ if(!sw.free) RUN.pool[k]--; RUN.pool[old.k]++; return; }
   NET.tx(rp('pool/'+old.k),c=>(c||0)+1);
   if(sw.free) return;   // draft pick / dock purchase: already out of the pool
@@ -866,7 +999,7 @@ function pickCard(id){
 // ============ ROUND (play) ============
 function startPlay(){
   if(!RUN.cls) chooseClass(RUN.clsOpts[0]);
-  dropPending();
+  dropPending(true);
   RUN.phase='play'; RUN.sel=-1; RUN.pick=null; RUN.flash='';
   G={deck:shuffle(RUN.deck.map(c=>({...c}))), hand:[], sel:new Set(), hands:HANDS, discards:discardsFor(RUN.grid,RUN.cls), discarded:0, score:0, handSize:handSizeFor(RUN.grid,RUN.cls),
      played:[], busy:false, auto:false, over:false, sortBy:(G&&G.sortBy)||RUN.sortBy||'rank', timeLeft:PLAY_SECS*(RUN.duel?T_SCALE:1), speed:1, log:[]};
@@ -877,7 +1010,8 @@ function sortHand(){ const si=c=>SUITS.indexOf(c.s);
   G.hand.sort(G.sortBy==='rank'?(a,b)=>b.r-a.r||si(a)-si(b):(a,b)=>si(a)-si(b)||b.r-a.r); }
 const selected=()=>G.hand.filter(c=>G.sel.has(c.id));
 function behind(){ if(!RUN.duel) return SOLO_HULL-RUN.hull; const hs=aliveIds().map(id=>room.players[id].hull); return Math.max(0,Math.max(...hs)-RUN.hull); }
-const ctxNow=(real)=>({first:G.hands===HANDS, last:G.hands===1, discarded:G.discarded, discardsLeft:G.discards, round:RUN.round, behind:behind(), preview:!real});
+const ctxNow=(real)=>({first:G.hands===HANDS, last:G.hands===1, played:HANDS-G.hands, prevKey:G.log.length?G.log[G.log.length-1].key:null,
+  money:RUN.money, discarded:G.discarded, discardsLeft:G.discards, round:RUN.round, behind:behind(), preview:!real});
 const hasDice=()=>RUN.grid.some(g=>g&&MODS[g.k].rand);
 function toggle(id){ if(G.busy||G.over) return; if(G.sel.has(id)) G.sel.delete(id); else if(G.sel.size<MAX_PLAY) G.sel.add(id); }
 function discard(){
@@ -988,12 +1122,12 @@ function render(){
     if(fire) cls+=' fire';
     return `<div class="${cls}" data-act="cell" data-i="${i}"${fire?` data-pop="${ANIM.pop}" style="--pc:${ANIM.pc}"`:''}><span class="ord">${i+1}${i>=GRID?' BAY':''}</span>${g?px('m_'+g.k)+`<span class="nm">${MODS[g.k].n}</span>`+(g.v?`<span class="gv">+${g.v}</span>`:''):''}</div>`;
   }).join('');
-  if(play){ renderPlay(); $('draftBox').style.display='none'; } else renderShop();
+  if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; } else renderShop();
 }
 function renderShop(){
   const s=RUN.sel>=0&&RUN.grid[RUN.sel];
   if(RUN.swap){ const m=MODS[RUN.swap.k];
-    $('selBox').innerHTML=`<h3 class="neg">Ship full</h3>${modLine(RUN.swap.k)} <span class="yel">${RUN.swap.free?'FREE':'$'+RUN.swap.cost}</span><div class="help" style="margin:6px 0">${RUN.swap.free?RUN.swap.src+' pick! ':''}Tap a module (red) to scrap it (${RUN.cls==='salvager'?'full':'half'} refund) and put the ${m.n} in its slot.</div><button data-act="swapx">${RUN.swap.free?'Leave it':'Cancel'}</button>`;
+    $('selBox').innerHTML=`<h3 class="neg">Ship full</h3>${modLine(RUN.swap.k)} <span class="yel">${RUN.swap.free?'FREE':'$'+RUN.swap.cost}</span><div class="help" style="margin:6px 0">${RUN.swap.free?RUN.swap.src+'! ':''}Tap a module (red) to scrap it (${RUN.cls==='salvager'?'full':'half'} refund) and put the ${m.n} in its slot.</div><button data-act="swapx">${RUN.swap.free?'Leave it':'Cancel'}</button>`;
   } else if(s){ const m=MODS[s.k], i=RUN.sel;
     const extra=m.adj&&!m.relay?`<br><span class="cy">Adjacent ${TYPE_NAME[m.ty]} modules: ${adjType(RUN.grid,i,m.ty)}</span>`:m.relay?`<br><span class="cy">Adjacent modules: ${nbCells(i).filter(j=>RUN.grid[j]).length}</span>`:'';
     const grown=m.grows?`<br><span class="cy">Grown so far: +${s.v||0}</span>`:m.mirror&&i%GRID_COLS<GRID_COLS-1&&RUN.grid[i+1]?`<br><span class="cy">Copying: ${MODS[RUN.grid[i+1].k].n}</span>`:'';
@@ -1011,7 +1145,7 @@ function renderShop(){
     return `<button class="offer up" data-act="buyup" data-slot="${i}" ${RUN.money<U.cost?'disabled':''}><span class="spr">${px(u.k==='refit'?u.s:'up_'+u.k)}</span>
       <span><b class="n">${U.n}</b><span class="help">card upgrade</span><br>${U.d(u)}</span><span class="pr">$${U.cost}</span></button>`; }).join('');
   const rc=rerollCost(RUN.cls,(RUN.rerolls||0)+1); $('rerollBtn').textContent=rc?`Reroll $${rc}`:'Reroll FREE'; $('rerollBtn').disabled=RUN.money<rc;
-  renderDraft(); renderDock();
+  renderDraft(); renderDock(); renderAuction();
   $('shopMsg').textContent=RUN.msg||'';
   if(RUN.duel){ const R=room.round||{}, alive=aliveIds(), nReady=alive.filter(id=>room.players[id].ready===R.n).length, me=room.players[ME].ready===R.n;
     $('readyBtn').textContent=me?`Ready ✓ ${nReady}/${alive.length}`:`Ready ▶ ${nReady}/${alive.length}`; $('readyBtn').disabled=me; }
@@ -1055,7 +1189,7 @@ function renderLobby(){
   const b=getBest(); $('bestLine').textContent=b?`Best: ${b.won?'survived':'reached round '+b.rounds}, total ${fmt(b.total)}`:'';
   const rows=HAND_ORDER.map(k=>{ const h=HAND_TYPES[k]; return `<tr><td>${h.n}</td><td class="help">${h.p}</td><td class="r cy">${h.t}</td><td class="r mg">×${h.o}</td></tr>`; }).join('');
   $('handTable').innerHTML='<tr class="help"><td>Hand</td><td></td><td class="r">Thrust</td><td class="r">OC</td></tr>'+rows;
-  $('catalog').innerHTML=Object.keys(MODS).map(k=>{ const m=MODS[k]; return `<tr><td>${px('m_'+k)}</td><td><b>${m.n}</b> <span class="rar ${m.rar}">${RAR_NAME[m.rar]}</span> <span class="help">${TYPE_NAME[m.ty]} · $${m.cost}</span><br>${m.d}</td></tr>`; }).join('')+
+  $('catalog').innerHTML=Object.keys(MODS).map(k=>{ const m=MODS[k]; return `<tr><td>${px('m_'+k)}</td><td><b>${m.n}</b> <span class="rar ${m.rar}">${RAR_NAME[m.rar]}</span> <span class="help">${TYPE_NAME[m.ty]} · ${m.rar==='L'?'auction only':'$'+m.cost}</span><br>${m.d}</td></tr>`; }).join('')+
     Object.keys(UPGRADES).map(k=>{ const U=UPGRADES[k]; return `<tr><td>${px(k==='refit'?'ice':'up_'+k)}</td><td><b>${U.n}</b> <span class="help">card upgrade · $${U.cost}</span><br>${U.d({s:'ice'}).replace('Ice','a chosen suit (shown in the shop)')}</td></tr>`; }).join('');
 }
 
@@ -1073,10 +1207,13 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
   if(a==='cls'){ chooseClass(el.dataset.c); return; }
   if(a==='cell') cellTap(+el.dataset.i);
   else if(RUN.phase==='shop'){
-    if(a!=='cell'&&a!=='buy'&&a!=='lp'&&RUN.swap){ if(RUN.swap.free){ if(a==='swapx') dropPending(); } else RUN.swap=null; }
+    if(a!=='cell'&&a!=='buy'&&a!=='lp'&&a!=='bamt'&&RUN.swap){ if(RUN.swap.free){ if(a==='swapx') dropPending(); } else RUN.swap=null; }
     if(a!=='lp'&&a!=='cell'&&a!=='list') RUN.listPrice=0;
     if(a==='buy') buyMod(+el.dataset.slot); else if(a==='buyup') buyUp(+el.dataset.slot); else if(a==='swapx') RUN.swap=null;
     else if(a==='cache') takeCache(el.dataset.k); else if(a==='dpick') draftPick(el.dataset.k);
+    else if(a==='bamt'){ RUN.bidAmt=Math.max(1,(RUN.bidAmt||1)+(+el.dataset.d)); }
+    else if(a==='seal'){ sealBid(RUN.bidAmt); return; } else if(a==='unseal'){ RUN.bidAmt=0; sealBid(0); return; }
+    else if(a==='lbid'){ liveBid(); return; } else if(a==='bmbuy') buyMarket();
     else if(a==='list') listModule(); else if(a==='buyl') buyListing(el.dataset.id); else if(a==='cancl') cancelListing(el.dataset.id);
     else if(a==='lp'){ const g=RUN.grid[RUN.sel]; if(g) RUN.listPrice=Math.max(1,(RUN.listPrice||g.paid)+(+el.dataset.d)); }
     else if(a==='pickc') pickCard(+el.dataset.id); else if(a==='pickx') RUN.pick=null;
@@ -1106,7 +1243,7 @@ let lastT=performance.now();
 setInterval(()=>{
   const t=performance.now(), dt=(t-lastT)/1000; lastT=t;
   if(room&&ROOM&&room.host===ME&&room.state==='play') hostTick();
-  if(RUN&&RUN.duel){ if(RUN.phase==='play'&&G&&!G.over&&!G.auto&&!G.busy){ G.timeLeft-=dt; if(G.timeLeft<=0) autoPlay(); } renderTime(); return; }
+  if(RUN&&RUN.duel){ if(RUN.phase==='play'&&G&&!G.over&&!G.auto&&!G.busy){ G.timeLeft-=dt; if(G.timeLeft<=0) autoPlay(); } renderTime(); renderAucTime(); return; }
   if(!RUN||!RUN.timer) return;
   if(RUN.phase==='shop'&&!RUN.pick){ RUN.timeLeft-=dt; renderTime(); if(RUN.timeLeft<=0) startPlay(); }
   else if(RUN.phase==='play'&&G&&!G.over&&!G.auto&&!G.busy){ G.timeLeft-=dt; renderTime(); if(G.timeLeft<=0) autoPlay(); }
@@ -1129,6 +1266,7 @@ const TEMPLATES={
 engine:['....XX....','...XWWX...','...XWWX...','...XXXX...','..XXXXXX..','.XX.XX.XX.','.X..XX..X.','....OO....','...OYYO...','....YY....'],
 fuel:  ['...KKKK...','..KXXXXK..','..KXWXXK..','..KXWXXK..','..KXXXXK..','..KXXXXK..','..KXXXXK..','..KKKKKK..','..k....k..','..........'],
 sensor:['.........W','..XXX...W.','.X...X.W..','X.....XK..','X.....XK..','.X...X.K..','..XXX.KK..','.....KKK..','....kkkkk.','..........'],
+legend:['....YY....','...YXXY...','YYYXWWXYYY','.YXXWWXXY.','..YXXXXY..','..YXYYXY..','.YXY..YXY.','.YY....YY.'],
 cargo: ['..........','.KKKKKKKK.','.KXXXXXXK.','.KXKXXKXK.','.KXXKKXXK.','.KXXKKXXK.','.KXKXXKXK.','.KXXXXXXK.','.KKKKKKKK.','..........'],
 };
 const MOD_COL={booster:'#ff2a2a',burn:'#ff8a00',finalburn:'#ffd400',overdrive:'#ff40c0',squadron:'#a040ff',
@@ -1136,7 +1274,8 @@ const MOD_COL={booster:'#ff2a2a',burn:'#ff8a00',finalburn:'#ffd400',overdrive:'#
   crystal:'#ff40c0',nav:'#39ff14',beacon:'#ffd400',warp:'#a040ff',relay:'#ff2a2a',
   clamp:'#8c8c8c',hangar:'#00e5ff',drone:'#ff8a00',manifold:'#39ff14',vault:'#ffd400',salvage:'#ff2a2a',
   grudge:'#8a1010',underdog:'#00e5ff',supernova:'#f5f5f5',dice:'#a040ff',laststand:'#ff2a2a',oddorbit:'#2f6bff',hyper:'#f5f5f5',
-  mirror:'#00e5ff',crew:'#ff40c0',tractor:'#a040ff',expander:'#2f6bff',bounty:'#ffd400'};
+  mirror:'#00e5ff',crew:'#ff40c0',tractor:'#a040ff',expander:'#2f6bff',bounty:'#ffd400',
+  quasar:'#ff2a2a',paradox:'#a040ff',tidal:'#2f6bff',horizon:'#123a8f',dyson:'#ff8a00',gravity:'#00e5ff',crown:'#ff40c0',admiral:'#39ff14'};
 const SPR={};
 function spriteURL(rows,pal){
   const w=Math.max(...rows.map(r=>r.length)), h=rows.length, sz=Math.max(w,h), c=document.createElement('canvas'), x=c.getContext('2d');
@@ -1146,7 +1285,7 @@ function spriteURL(rows,pal){
 }
 function buildSprites(){
   for(const [k,rows] of Object.entries(SPRITES)) SPR[k]=spriteURL(rows,PAL);
-  for(const k in MODS) SPR['m_'+k]=spriteURL(TEMPLATES[MODS[k].ty],{...PAL,X:MOD_COL[k]||'#39ff14'});
+  for(const k in MODS) SPR['m_'+k]=spriteURL(TEMPLATES[MODS[k].rar==='L'?'legend':MODS[k].ty],{...PAL,X:MOD_COL[k]||'#39ff14'});
 }
 const px=k=>SPR[k]?`<img class="px" src="${SPR[k]}" alt="">`:'';
 function startStars(){
