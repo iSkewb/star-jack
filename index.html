@@ -131,7 +131,7 @@ h3.org{color:var(--orange)!important}
 
 <div id="lobby">
   <h1>STAR JACK</h1>
-  <div class="sub">POKER IN DEEP SPACE<br><span class="help" style="font-family:var(--term);font-size:18px">Phase 6 · auctions, bounties, rival boss</span> <span class="blink">_</span></div>
+  <div class="sub">POKER IN DEEP SPACE<br><span class="help" style="font-family:var(--term);font-size:18px">Phase 6 · auctions, bounties, rival boss, hexes</span> <span class="blink">_</span></div>
   <div class="suits"><img class="px" data-spr="ore"><img class="px" data-spr="ice"><img class="px" data-spr="crystal"><img class="px" data-spr="helium"></div>
   <div id="modeNote" class="note" style="display:none"></div>
   <div class="box">
@@ -155,7 +155,7 @@ h3.org{color:var(--orange)!important}
     <div class="row"><button class="go big" data-act="start">New run</button> <span class="help" id="bestLine"></span></div>
   </div>
   <div class="box help">
-    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader.<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
+    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader, and anyone can buy <b class="mg">hexes</b> to sabotage a rival (Firewall and Decoy modules defend).<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
     Each hand scores <b class="cy">Thrust</b> × <b class="mg">Overclock</b>. Then the modules on your ship fire in order, slot 1 to 6, so <b>placement matters</b>: multipliers hit harder late, some modules boost their neighbours, and a Mirror copies the one to its right. You only get <b>6 slots</b>, so keep your best.
   </div>
   <details class="box"><summary>▶ HAND TABLE</summary><table id="handTable" style="margin-top:8px"></table></details>
@@ -178,7 +178,8 @@ h3.org{color:var(--orange)!important}
     <div id="grid"></div>
     <div id="side">
       <div class="box" id="draftBox" style="display:none;border-color:var(--yellow);box-shadow:4px 4px 0 #665500"></div>
- <div class="box" id="bossBox" style="display:none;border-color:var(--red);box-shadow:4px 4px 0 #600"></div>
+      <div class="box" id="hexBox" style="display:none;border-color:var(--magenta);box-shadow:4px 4px 0 #500030"></div>
+      <div class="box" id="bossBox" style="display:none;border-color:var(--red);box-shadow:4px 4px 0 #600"></div>
       <div class="box" id="aucBox" style="display:none;border-color:var(--orange);box-shadow:4px 4px 0 #663300"></div>
       <div class="box" id="pilotsBox" style="display:none"><h3>Pilots</h3><div id="pilots"></div></div>
       <div id="shopPane">
@@ -265,7 +266,7 @@ const HAND_TYPES = {
 const HAND_ORDER = ['sflush','quad','full','flush','straight','trio','twopair','pair','high'];
 const ACE_LOW_STRAIGHT = true;
 const rankValue = r => r === 14 ? 11 : r > 10 ? 10 : r;
-const rankLabel = r => ({11:'J',12:'Q',13:'K',14:'A'})[r] || String(r);
+const rankLabel = r => ({0:'X',11:'J',12:'Q',13:'K',14:'A'})[r] || String(r);
 
 function newDeck(){ const d=[]; let id=0; for(const s of SUITS) for(let r=2;r<=14;r++) d.push({id:id++,r,s,b:0}); return d; }
 function shuffle(a,rng=Math.random){ for(let i=a.length-1;i>0;i--){ const j=rng()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -352,6 +353,9 @@ const MODS = {
              fx:(st,i)=>{ const n=adjType(st.grid,i,'cargo'); return n?{t:20*n}:null; }},
   vault:    {n:'Interest Vault', ty:'cargo', rar:'u', cost:5, econ:1, d:`Payday: interest is $1 per $${VAULT_STEP} held (not $5), and the cap is $${VAULT_CAP} higher.`},
   salvage:  {n:'Salvage Rig',    ty:'cargo', rar:'c', cost:4, econ:1, d:`Payday: +$${SALVAGE} for each hand you played.`},
+  // Hex defence (Phase 6): duel only, never offered in solo runs
+  firewall: {n:'Firewall',       ty:'cargo',  rar:'u', cost:5, util:1, duelOnly:1, d:'Blocks the first hex aimed at you each round.'},
+  decoy:    {n:'Decoy Drone',    ty:'sensor', rar:'c', cost:3, util:1, duelOnly:1, d:'Does nothing, but a blockade shot that hits it is wasted (the attacker still sees HIT).'},
   // Legendary (Phase 5): auction only, one copy per match. cost = solo black-market price and the base for scrap value.
   quasar:   {n:'Quasar Heart',   ty:'engine', rar:'L', cost:14, d:'×3 Overclock.', fx:()=>({x:3})},
   paradox:  {n:'Paradox Drive',  ty:'engine', rar:'L', cost:12, d:'×1.5 Overclock on your 2nd hand, ×2 on your 3rd, ×2.5 on your 4th.',
@@ -391,6 +395,7 @@ function scoreFull(cards,grid,ctx){
 }
 function fire(st,i,again){
   if(i===st.jam) return;   // Power Cut handicap
+  if(st.grid[i].off&&st.ctx&&st.grid[i].off===st.ctx.round) return;   // knocked out by a blockade
   const m=MODS[st.grid[i].k];
   if(m.relay){ if(again) return; st.steps.push({cell:i,relay:true});
     for(const j of nbCells(i)) if(st.grid[j]&&!MODS[st.grid[j].k].relay) fire(st,j,true); return; }
@@ -404,7 +409,7 @@ function fire(st,i,again){
 }
 // Highest-scoring play from a hand (timeout auto-play, preview and bots).
 function bestPlay(hand,grid,ctx){
-  let best=null; const n=hand.length;
+  hand=hand.filter(c=>!isJunk(c)); let best=null; const n=hand.length;
   for(let m=1;m<(1<<n);m++){
     let bits=0; for(let x=m;x;x&=x-1) bits++; if(bits>MAX_PLAY) continue;
     const cs=hand.filter((_,i)=>m>>i&1), s=scoreFull(cs,grid,ctx);
@@ -457,13 +462,13 @@ const DRAFT_EVERY = 3, PICK_SECS = 12, SOLO_CACHE = 3;   // solo: pick 1 of 3 fr
 // order: lowest hull first; ties broken by lower total score
 function draftOrder(ps){ return ps.slice().sort((a,b)=>a.hull-b.hull||a.total-b.total).map(p=>p.id); }
 function drawPile(pool,n,rng=Math.random){ const pile=[];
-  for(let i=0;i<n;i++){ const avail=Object.keys(pool).filter(k=>pool[k]>0&&!MODS[k].econ&&MODS[k].rar!=='L'); if(!avail.length) break;
+  for(let i=0;i<n;i++){ const avail=Object.keys(pool).filter(k=>pool[k]>0&&!MODS[k].econ&&MODS[k].rar!=='L'&&!(MODS[k].duelOnly&&RUN&&!RUN.duel)); if(!avail.length) break;
     const k=avail[rng()*avail.length|0]; pool[k]--; pile.push(k); }
   return pile; }
 function newPool(){ const p={}; for(const k in MODS) p[k]=COPIES[MODS[k].rar]; return p; }
 function rollShop(pool,rng=Math.random,nMods=SHOP_MODS){
   const nR={}; for(const k in MODS) nR[MODS[k].rar]=(nR[MODS[k].rar]||0)+1;
-  let avail=Object.keys(MODS).filter(k=>pool[k]>0&&MODS[k].rar!=='L'); const mods=[];
+  let avail=Object.keys(MODS).filter(k=>pool[k]>0&&MODS[k].rar!=='L'&&!(MODS[k].duelOnly&&RUN&&!RUN.duel)); const mods=[];
   while(mods.length<nMods&&avail.length){
     const w=avail.map(k=>RARITY_W[MODS[k].rar]/nR[MODS[k].rar]), tot=w.reduce((a,b)=>a+b,0); let x=rng()*tot, j=0;
     while(x>w[j]&&j<w.length-1){ x-=w[j]; j++; }
@@ -524,7 +529,17 @@ function bossOptions(rng=Math.random){ return shuffle(Object.keys(HANDICAPS),rng
 // leader = most hull (ties: higher total score); picker = least hull (ties: lower total). ps = [{id,hull,total}]
 function bossPair(ps){ const o=ps.slice().sort((a,b)=>b.hull-a.hull||b.total-a.total); const L=o[0], P=o[o.length-1];
   return L&&P&&L.id!==P.id&&(L.hull!==P.hull||L.total!==P.total)?{leader:L.id,picker:P.id}:null; }
-const cardThrust=(c,ctx)=>{ const b=ctx&&ctx.boss; if(b&&((b.k==='suit'&&c.s===b.s)||(b.k==='faces'&&FACE(c.r)))) return 0; return rankValue(c.r)+(c.b||0); };
+const cardThrust=(c,ctx)=>{ const b=ctx&&ctx.boss; if(b&&((b.k==='suit'&&c.s===b.s)||(b.k==='faces'&&FACE(c.r)))) return 0; if(ctx&&ctx.jams&&ctx.jams.includes(c.s)) return 0; return rankValue(c.r)+(c.b||0); };
+
+// ============ HEXES (Phase 6): paid sabotage aimed at one rival, bought in the shop ============
+const HEX_FROM = 2, JUNK_N = 2, HEX_REVEAL = 2;
+const HEXES = {   // each attacker can hex a given rival once per round; hexes hit the target's next launch
+  junk:    {n:'Space Debris', cost:3, d:`Slip ${JUNK_N} debris cards into their deck this round. Debris can't be launched, only discarded.`},
+  lock:    {n:'Discard Lock', cost:4, d:'They get no discards this round.'},
+  jam:     {n:'Suit Jam',     cost:4, d:'Pick a suit: their cards of that suit score 0 Thrust this round.'},
+  blockade:{n:'Blockade',     cost:5, d:'Fire at one slot of their (hidden) module grid. A hit knocks that module offline this round; you only learn HIT or MISS.'},
+};
+const isJunk=c=>c.s==='junk';
 
 // ============ DUELS (Phase 3) ============
 const REVEAL_SECS = 10;          // how long the reveal screen stays up
@@ -557,7 +572,7 @@ function resolveDuels(round,pairs,scores,ghostFor){
 
 // ============ UI STATE ============
 const $=id=>document.getElementById(id);
-const SUIT_COL={ore:'#ff8a00', ice:'#00e5ff', crystal:'#ff40c0', helium:'#2f6bff'};
+const SUIT_COL={ore:'#ff8a00', ice:'#00e5ff', crystal:'#ff40c0', helium:'#2f6bff', junk:'#4a4a4a'};
 const TYPE_NAME={engine:'Engine', fuel:'Fuel', sensor:'Sensor', cargo:'Cargo'};
 const RAR_NAME={c:'common', u:'uncommon', r:'rare', L:'legendary'};
 const ANIM_MS=300;
@@ -869,6 +884,7 @@ const seenInbox=new Set();
 function processInbox(){ const ib=room&&room.inbox&&room.inbox[ME]; if(!ib||!RUN) return;
   for(const [k,v] of Object.entries(ib)){ if(seenInbox.has(k)) continue; seenInbox.add(k);
     if(v.cash) RUN.money+=v.cash; if(v.note) RUN.flash=v.note;
+    if(v.hex&&!RUN.out) receiveHex(v.hex);
     if(v.mod){ if(RUN.out) NET.tx(rp('pool/'+v.mod),c=>(c||0)+1);
       else (RUN.incoming=RUN.incoming||[]).push({k:v.mod,paid:v.paid||MODS[v.mod].cost}); }
     NET.set(rp(`inbox/${ME}/${k}`),null); }
@@ -905,6 +921,43 @@ function renderDock(){
     :'<span class="help">Nothing listed. Select one of your modules to list it for sale; the buyer pays you directly.</span>';
 }
 
+// ============ PHASE 6: HEXES (client side) ============
+function castHex(k,extra){
+  const t=RUN.hexT, H=HEXES[k], tp=room.players[t]; if(!t||!tp||!tp.alive||RUN.round<HEX_FROM) return;
+  RUN.hexed=RUN.hexed||{}; if(RUN.hexed[t]===RUN.round) return msg(`You've already hexed ${pname(t)} this round.`);
+  if(RUN.money<H.cost) return msg(`Need $${H.cost}.`);
+  RUN.money-=H.cost; RUN.hexed[t]=RUN.round; RUN.hexMode=null;
+  NET.push(rp('inbox/'+t),{hex:{k,...(extra||{}),from:ME,fromName:myName()}});
+  msg(`${H.n} sent at ${pname(t)}.`+(k==='blockade'?' Result incoming…':''));
+}
+function receiveHex(h){   // runs in the victim's browser: hidden info (their grid) never leaves it
+  const n=RUN.phase==='shop'?RUN.round:RUN.round+1, H=HEXES[h.k]; if(!H) return;
+  const rec={...h,n}; (RUN.hexes=RUN.hexes||[]).push(rec);
+  if(countMod(RUN.grid,'firewall')&&RUN.fwUsed!==n){ RUN.fwUsed=n; rec.blocked=true;
+    NET.push(rp('inbox/'+h.from),{note:`Your ${H.n} on ${myName()} was blocked by a Firewall.`}); RUN.flash=`Firewall blocked a ${H.n}!`; return; }
+  if(h.k==='blockade'){ const g=RUN.grid[h.slot]; rec.hit=!!g; if(g&&g.k!=='decoy') g.off=n; rec.decoy=!!g&&g.k==='decoy';
+    NET.push(rp('inbox/'+h.from),{note:`Blockade on ${myName()}, slot ${h.slot+1}: ${g?'HIT!':'MISS.'}`}); }
+  RUN.flash=`You've been hexed: ${H.n}${h.k==='jam'?' ('+SUIT_NAME[h.s]+')':''}${h.k==='blockade'?(rec.decoy?' (your Decoy took it)':rec.hit?` (${MODS[RUN.grid[h.slot].k].n} offline)`:' (missed)'):''}.`;
+}
+function revealHex(i){ const h=(RUN.hexes||[])[i]; if(!h||h.revealed) return; if(RUN.money<HEX_REVEAL) return msg(`Need $${HEX_REVEAL}.`);
+  RUN.money-=HEX_REVEAL; h.revealed=true; NET.push(rp('inbox/'+h.from),{note:`${myName()} paid to unmask you as their hexer.`}); }
+const hexLine=(h,i)=>{ const H=HEXES[h.k];
+  return `<span style="color:var(--magenta)">HEXED</span> · ${H.n}${h.k==='jam'?` (${SUIT_NAME[h.s]})`:''}${h.k==='blockade'?(h.decoy?' · Decoy took it':h.hit?' · module offline':' · missed'):''}${h.blocked?' · <span class="pos">blocked</span>':''}`+
+    ` · ${h.revealed?`by <b>${esc(h.fromName)}</b>`:`<button data-act="hexrev" data-i="${i}" style="padding:2px 5px;font-size:8px">Unmask $${HEX_REVEAL}</button>`}`; };
+function renderHex(){ const box=$('hexBox');
+  if(!RUN.duel||RUN.phase!=='shop'||RUN.out||RUN.round<HEX_FROM){ box.style.display='none'; return; } box.style.display='block';
+  const rivals=aliveIds().filter(id=>id!==ME), t=RUN.hexT&&rivals.includes(RUN.hexT)?RUN.hexT:null, done=id=>(RUN.hexed||{})[id]===RUN.round;
+  let h=`<h3 style="color:var(--magenta)">Hexes <small>· sabotage one rival's next launch</small></h3><div class="row">`+
+    rivals.map(id=>`<button data-act="hext" data-id="${id}" class="${id===t?'on':''}" ${done(id)?'disabled':''}>${pname(id)}${done(id)?' ✓':''}</button>`).join('')+`</div>`;
+  if(t&&!done(t)){
+    h+=`<div class="offers" style="margin-top:6px">`+Object.entries(HEXES).map(([k,H])=>`<button class="offer" data-act="hexk" data-k="${k}" ${RUN.money<H.cost?'disabled':''} style="${RUN.hexMode===k?'border-color:var(--magenta)':''}"><span><b class="n">${H.n}</b>${H.d}</span><span class="pr">$${H.cost}</span></button>`).join('')+`</div>`;
+    if(RUN.hexMode==='jam') h+=`<div class="row" style="margin-top:6px"><span class="help">Jam which suit?</span>${SUITS.map(su=>`<button data-act="hexs" data-s="${su}">${px(su)} ${SUIT_NAME[su]}</button>`).join('')}</div>`;
+    if(RUN.hexMode==='blockade'){ const n=slotsFor(room.players[t].cls);
+      h+=`<div class="help" style="margin-top:6px">Fire at a slot of ${pname(t)}'s ship:</div><div style="display:grid;grid-template-columns:repeat(${GRID_COLS},44px);gap:4px;margin-top:4px">`+
+        Array.from({length:n},(_,i)=>`<button data-act="hexb" data-i="${i}" style="height:44px;padding:0">${i+1}</button>`).join('')+`</div>`; }
+  } else h+=`<div class="help" style="margin-top:6px">${rivals.length?'Pick a rival to hex. A Firewall blocks one hex a round; a Decoy soaks up a blockade.':'No rivals left.'}</div>`;
+  box.innerHTML=h; }
+
 // ============ PHASE 6: RIVAL BOSS (client side) ============
 function myBoss(){ const B=RUN.duel&&room.boss; return B&&B.n===RUN.round?B:null; }
 const hcText=o=>`<b>${HANDICAPS[o.k].n}</b>: ${HANDICAPS[o.k].d(o)}`;
@@ -922,6 +975,7 @@ function renderNotice(){ const el=$('notice'); if(!RUN||RUN.phase==='final'||RUN
   const b=myBounty(), parts=[];
   if(b) parts.push(`<span class="yel">BOUNTY $${b.pay}</span> · ${BOUNTIES[b.k].d(b)}${RUN.duel?'':' (solo: just land it)'} · ${b.claimed?(b.claimed.id===ME||b.claimed.id==='me'?'<b class="pos">CLAIMED BY YOU</b>':`<span class="help">claimed by ${esc(b.claimed.name)}</span>`):'<span class="pos">open</span>'}`);
   const bk=RUN.phase==='shop'?null:RUN.bossNow; if(bk) parts.push(`<span class="neg">HANDICAP</span> · ${hcText(bk)}`);
+  if(RUN.duel) (RUN.hexes||[]).forEach((h,i)=>{ if(h.n===RUN.round) parts.push(hexLine(h,i)); });
   el.style.display=parts.length?'block':'none'; el.innerHTML=parts.join('<br>'); }
 
 // ============ PHASE 5: AUCTIONS (client side) ============
@@ -1013,7 +1067,7 @@ function renderClassPick(){
 function enterShop(){
   RUN.phase='shop'; RUN.swap=null; RUN.rerolls=0; RUN.shop=rollShop(poolNow(),Math.random,shopSize(RUN.cls));
   if(!RUN.duel&&RUN.round%DRAFT_EVERY===0) RUN.cache=drawPile(RUN.pool,SOLO_CACHE); RUN.timeLeft=SHOP_SECS; RUN.sel=-1; RUN.msg=''; G=null;
-  RUN.bm=null; RUN.bidAmt=0; RUN.bossNow=null;
+  RUN.bm=null; RUN.bidAmt=0; RUN.bossNow=null; RUN.jamNow=[]; RUN.hexT=null; RUN.hexMode=null;
   RUN.sb=!RUN.duel&&RUN.round>=BOUNTY_FROM?rollBounty(RUN.round):null;   // solo: a personal bounty
   if(!RUN.duel&&RUN.round>=AUC_FROM&&RUN.round%SOLO_MARKET_EVERY===0){ const ls=LEGS.filter(k=>RUN.pool[k]>0); if(ls.length) RUN.bm={k:ls[Math.random()*ls.length|0]}; }
   ['pick','result','over'].forEach(o=>$(o).style.display='none'); if(RUN.duel) deliverIncoming(); render();
@@ -1074,10 +1128,12 @@ function startPlay(){
   const B=RUN.duel&&room.boss, bk=B&&B.n===RUN.round&&B.leader===ME&&B.pick?B.pick:null; RUN.bossNow=bk;
   if(bk&&bk.k==='toll'&&RUN.tollPaid!==RUN.round){ RUN.tollPaid=RUN.round; const t=Math.min(TOLL,RUN.money); RUN.money-=t;
     if(t) NET.push(rp('inbox/'+B.picker),{cash:t, note:`Toll Gate: ${myName()} paid you $${t}.`}); }
-  const nH=HANDS-(bk&&bk.k==='onehand'?1:0);
-  G={deck:shuffle(RUN.deck.map(c=>({...c}))), hand:[], sel:new Set(), hands:nH, handsMax:nH, discards:Math.max(0,discardsFor(RUN.grid,RUN.cls)-(bk&&bk.k==='nodisc'?2:0)), discarded:0, score:0,
+  const nH=HANDS-(bk&&bk.k==='onehand'?1:0), hx=(RUN.hexes||[]).filter(h=>h.n===RUN.round&&!h.blocked);
+  RUN.jamNow=hx.filter(h=>h.k==='jam').map(h=>h.s); const locked=hx.some(h=>h.k==='lock'), nJunk=JUNK_N*hx.filter(h=>h.k==='junk').length;
+  G={deck:shuffle(RUN.deck.map(c=>({...c}))), hand:[], sel:new Set(), hands:nH, handsMax:nH, discards:locked?0:Math.max(0,discardsFor(RUN.grid,RUN.cls)-(bk&&bk.k==='nodisc'?2:0)), discarded:0, score:0,
      handSize:handSizeFor(RUN.grid,RUN.cls)-(bk&&bk.k==='small'?1:0),
      played:[], busy:false, auto:false, over:false, sortBy:(G&&G.sortBy)||RUN.sortBy||'rank', timeLeft:PLAY_SECS*(RUN.duel?T_SCALE:1), speed:1, log:[]};
+  for(let i=0;i<nJunk;i++) G.deck.splice(Math.random()*(G.deck.length+1)|0,0,{id:-1-i,r:0,s:'junk',b:0});
   ['pick','result'].forEach(o=>$(o).style.display='none'); draw(); render();
 }
 function draw(){ while(G.hand.length<G.handSize&&G.deck.length) G.hand.push(G.deck.pop()); sortHand(); }
@@ -1085,7 +1141,7 @@ function sortHand(){ const si=c=>SUITS.indexOf(c.s);
   G.hand.sort(G.sortBy==='rank'?(a,b)=>b.r-a.r||si(a)-si(b):(a,b)=>si(a)-si(b)||b.r-a.r); }
 const selected=()=>G.hand.filter(c=>G.sel.has(c.id));
 function behind(){ if(!RUN.duel) return SOLO_HULL-RUN.hull; const hs=aliveIds().map(id=>room.players[id].hull); return Math.max(0,Math.max(...hs)-RUN.hull); }
-const ctxNow=(real)=>({first:G.hands===G.handsMax, last:G.hands===1, played:G.handsMax-G.hands, boss:RUN.bossNow||null, prevKey:G.log.length?G.log[G.log.length-1].key:null,
+const ctxNow=(real)=>({jams:RUN.jamNow||[], first:G.hands===G.handsMax, last:G.hands===1, played:G.handsMax-G.hands, boss:RUN.bossNow||null, prevKey:G.log.length?G.log[G.log.length-1].key:null,
   money:RUN.money, discarded:G.discarded, discardsLeft:G.discards, round:RUN.round, behind:behind(), preview:!real});
 const hasDice=()=>RUN.grid.some(g=>g&&MODS[g.k].rand);
 function toggle(id){ if(G.busy||G.over) return; if(G.sel.has(id)) G.sel.delete(id); else if(G.sel.size<MAX_PLAY) G.sel.add(id); }
@@ -1096,6 +1152,7 @@ function discard(){
 async function launch(cards){
   if(G.busy||G.over||G.hands<=0) return;
   cards=cards||selected(); if(!cards.length) return;
+  if(cards.some(isJunk)){ RUN.flash='Debris can only be discarded.'; return render(); }
   const st=scoreFull(cards,RUN.grid,ctxNow(true)), ids=new Set(cards.map(c=>c.id)); claimBounty(st);
   G.hand=G.hand.filter(c=>!ids.has(c.id)); G.sel.clear(); G.hands--; G.busy=true;
   await animate(st,cards);
@@ -1103,10 +1160,10 @@ async function launch(cards){
   G.score+=st.total; G.log.push(st); G.busy=false;
   if(!RUN.bestHand||st.total>RUN.bestHand.total) RUN.bestHand={total:st.total,name:st.name,round:RUN.round};
   draw(); render(); bump('score');
-  if(G.hands<=0||!G.hand.length) endRound();
+  if(G.hands<=0||!G.hand.some(c=>!isJunk(c))) endRound();
 }
 async function autoPlay(){ const g=G; g.auto=true; g.speed=0.35; g.sel.clear();
-  while(G===g&&!g.over&&g.hands>0&&g.hand.length) await launch(bestPlay(g.hand,RUN.grid,ctxNow()).cards); }
+  while(G===g&&!g.over&&g.hands>0&&g.hand.length){ const b=bestPlay(g.hand,RUN.grid,ctxNow()); if(!b){ endRound(); break; } await launch(b.cards); } }
 function myBounty(){ if(!RUN.duel) return RUN.sb; const b=room.bounty; return b&&b.n===RUN.round?b:null; }
 async function claimBounty(st){ const b=myBounty(); if(!b||b.claimed||!BOUNTIES[b.k].ok(st,b)) return;
   if(!RUN.duel){ b.claimed={id:'me',name:'You'}; RUN.flash=`Bounty claimed: +$${b.pay} at payday.`; return; }
@@ -1202,10 +1259,10 @@ function render(){
     let cls='cell'; if(i===sel) cls+=' sel'; else if(nbs.includes(i)) cls+=' nb'; if(RUN.phase==='shop'&&sel>=0&&i!==sel) cls+=' tgt'; if(RUN.phase==='shop'&&RUN.swap&&g) cls+=' swap';
     const fire=ANIM&&ANIM.cell===i;
     if(fire) cls+=' fire';
-    return `<div class="${cls}" data-act="cell" data-i="${i}"${fire?` data-pop="${ANIM.pop}" style="--pc:${ANIM.pc}"`:''}><span class="ord">${i+1}${i>=GRID?' BAY':''}</span>${g?px('m_'+g.k)+`<span class="nm">${MODS[g.k].n}</span>`+(g.v?`<span class="gv">+${g.v}</span>`:''):''}</div>`;
+    return `<div class="${cls}" data-act="cell" data-i="${i}"${fire?` data-pop="${ANIM.pop}" style="--pc:${ANIM.pc}"`:''}><span class="ord">${i+1}${i>=GRID?' BAY':''}</span>${g?px('m_'+g.k)+`<span class="nm">${MODS[g.k].n}</span>`+(g.v?`<span class="gv">+${g.v}</span>`:'')+(g.off===RUN.round?'<span class="gv" style="color:var(--red);left:3px;right:auto">OFFLINE</span>':''):''}</div>`;
   }).join('');
   renderNotice();
-  if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; $('bossBox').style.display='none'; } else renderShop();
+  if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; $('bossBox').style.display='none'; $('hexBox').style.display='none'; } else renderShop();
 }
 function renderShop(){
   const s=RUN.sel>=0&&RUN.grid[RUN.sel];
@@ -1228,7 +1285,7 @@ function renderShop(){
     return `<button class="offer up" data-act="buyup" data-slot="${i}" ${RUN.money<U.cost?'disabled':''}><span class="spr">${px(u.k==='refit'?u.s:'up_'+u.k)}</span>
       <span><b class="n">${U.n}</b><span class="help">card upgrade</span><br>${U.d(u)}</span><span class="pr">$${U.cost}</span></button>`; }).join('');
   const rc=rerollCost(RUN.cls,(RUN.rerolls||0)+1); $('rerollBtn').textContent=rc?`Reroll $${rc}`:'Reroll FREE'; $('rerollBtn').disabled=RUN.money<rc;
-  renderDraft(); renderDock(); renderAuction(); renderBoss();
+  renderDraft(); renderDock(); renderAuction(); renderBoss(); renderHex();
   $('shopMsg').textContent=RUN.msg||'';
   if(RUN.duel){ const R=room.round||{}, alive=aliveIds(), nReady=alive.filter(id=>room.players[id].ready===R.n).length, me=room.players[ME].ready===R.n;
     $('readyBtn').textContent=me?`Ready ✓ ${nReady}/${alive.length}`:`Ready ▶ ${nReady}/${alive.length}`; $('readyBtn').disabled=me;
@@ -1249,16 +1306,16 @@ function renderPlay(){
     $('htotal').textContent=total==null?'':`= ${fmt(total)}`;
     $('played').innerHTML=G.played.map(c=>cardHTML(c,c.id===lit?'lit':st.scoring.includes(c)?'':'kick',c.id===lit?ANIM.pop:'')).join('');
   } else {
-    const sel=selected(), s=sel.length?scoreFull(sel,RUN.grid,ctxNow()):null;
+    const sel=selected(), junkSel=sel.some(isJunk), s=sel.length&&!junkSel?scoreFull(sel,RUN.grid,ctxNow()):null;
     const opp=RUN.duel?opponent():undefined, vs=opp===undefined?'':`<span class="neg">VS ${opp==null?'GHOST':pname(opp)}</span><br>`;
-    $('hname').innerHTML=s?`${s.name} <small>${s.poker}</small>`:G.over?'':`${vs}<small>Tap 1–5 cards, then Launch · hands ${G.hands} · discards ${G.discards}</small>`;
+    $('hname').innerHTML=junkSel?'<small class="neg">Debris can only be discarded</small>':s?`${s.name} <small>${s.poker}</small>`:G.over?'':`${vs}<small>Tap 1–5 cards, then Launch · hands ${G.hands} · discards ${G.discards}</small>`;
     $('eq').innerHTML=s?eqHTML(s.thrust,s.oc)+(hasDice()?'<small class="help" style="font-family:var(--term)">dice ×2 avg</small>':''):''; $('htotal').textContent=s?`${hasDice()?'≈':'='} ${fmt(s.total)}`:'';
     $('played').innerHTML='';
   }
   $('hand').className=G.hand.length>8?'nine':''; $('hand').innerHTML=G.hand.map(c=>cardHTML(c,G.sel.has(c.id)?'sel':'')).join('');
   $('sortBtn').textContent='Sort: '+G.sortBy;
   $('discBtn').textContent=`Discard (${G.discards})`; $('discBtn').disabled=G.busy||G.over||!G.sel.size||G.discards<=0;
-  $('launchBtn').textContent=`Launch (${G.hands})`; $('launchBtn').disabled=G.busy||G.over||!G.sel.size;
+  $('launchBtn').textContent=`Launch (${G.hands})`; $('launchBtn').disabled=G.busy||G.over||!G.sel.size||selected().some(isJunk);
 }
 function renderTime(){
   if(!RUN||!RUN.timer) return; let t;
@@ -1292,6 +1349,7 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
   if(a==='home'){ if(ROOM) return location.reload(); RUN=null; G=null; show('lobby'); return renderLobby(); }
   if(!RUN) return;
   if(a==='next') return next();
+  if(a==='hexrev'){ revealHex(+el.dataset.i); return render(); }
   if(a==='cls'){ chooseClass(el.dataset.c); return; }
   if(a==='cell') cellTap(+el.dataset.i);
   else if(RUN.phase==='shop'){
@@ -1301,6 +1359,9 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
     else if(a==='cache') takeCache(el.dataset.k); else if(a==='dpick') draftPick(el.dataset.k);
     else if(a==='bamt'){ RUN.bidAmt=Math.max(1,(RUN.bidAmt||1)+(+el.dataset.d)); }
     else if(a==='seal'){ sealBid(RUN.bidAmt); return; } else if(a==='unseal'){ RUN.bidAmt=0; sealBid(0); return; }
+    else if(a==='hext'){ RUN.hexT=el.dataset.id; RUN.hexMode=null; }
+    else if(a==='hexk'){ const k=el.dataset.k; if(k==='jam'||k==='blockade') RUN.hexMode=RUN.hexMode===k?null:k; else castHex(k); }
+    else if(a==='hexs') castHex('jam',{s:el.dataset.s}); else if(a==='hexb') castHex('blockade',{slot:+el.dataset.i});
     else if(a==='lbid'){ liveBid(); return; } else if(a==='boss'){ pickBoss(+el.dataset.i); return; } else if(a==='bmbuy') buyMarket();
     else if(a==='list') listModule(); else if(a==='buyl') buyListing(el.dataset.id); else if(a==='cancl') cancelListing(el.dataset.id);
     else if(a==='lp'){ const g=RUN.grid[RUN.sel]; if(g) RUN.listPrice=Math.max(1,(RUN.listPrice||g.paid)+(+el.dataset.d)); }
@@ -1342,6 +1403,7 @@ setInterval(()=>{
 // 'X' is replaced by the module's own colour. Edit freely; any size works.
 const PAL={R:'#ff2a2a',r:'#8a1010',W:'#f5f5f5',K:'#8c8c8c',k:'#4a4a4a',Y:'#ffd400',O:'#ff8a00',G:'#39ff14',g:'#1d6b12',C:'#00e5ff',B:'#2f6bff',b:'#123a8f',P:'#a040ff',M:'#ff40c0'};
 const SPRITES={
+junk:['..........','..k..kk...','.kKk.kKk..','..kKKKk.k.','...kKKKk..','..kKKkKk..','.kKk..kk..','..k.......'],
 ore:['..........','...kkkk...','..kKKKKk..','.kKOKKKKk.','.kKKKKOKk.','.kKOKKKKk.','..kKKKKk..','...kkkk...'],
 ice:['..........','...WWWW...','..WCCCCW..','.WCCWCCCW.','.WCWCCCCW.','.WCCCCCBW.','..WCCCBW..','...WWWW...'],
 crystal:['..........','...MMMM...','..MWMMMM..','.MWMMMMPM.','..MMMMPM..','...MMPM...','....MM....'],
@@ -1363,7 +1425,7 @@ const MOD_COL={booster:'#ff2a2a',burn:'#ff8a00',finalburn:'#ffd400',overdrive:'#
   clamp:'#8c8c8c',hangar:'#00e5ff',drone:'#ff8a00',manifold:'#39ff14',vault:'#ffd400',salvage:'#ff2a2a',
   grudge:'#8a1010',underdog:'#00e5ff',supernova:'#f5f5f5',dice:'#a040ff',laststand:'#ff2a2a',oddorbit:'#2f6bff',hyper:'#f5f5f5',
   mirror:'#00e5ff',crew:'#ff40c0',tractor:'#a040ff',expander:'#2f6bff',bounty:'#ffd400',
-  quasar:'#ff2a2a',paradox:'#a040ff',tidal:'#2f6bff',horizon:'#123a8f',dyson:'#ff8a00',gravity:'#00e5ff',crown:'#ff40c0',admiral:'#39ff14'};
+  quasar:'#ff2a2a',paradox:'#a040ff',tidal:'#2f6bff',firewall:'#ff2a2a',decoy:'#8c8c8c',horizon:'#123a8f',dyson:'#ff8a00',gravity:'#00e5ff',crown:'#ff40c0',admiral:'#39ff14'};
 const SPR={};
 function spriteURL(rows,pal){
   const w=Math.max(...rows.map(r=>r.length)), h=rows.length, sz=Math.max(w,h), c=document.createElement('canvas'), x=c.getContext('2d');
