@@ -122,6 +122,9 @@ input{background:#000;color:var(--text);border:2px solid var(--line);border-radi
 #listPrice{width:70px}
 h3.org{color:var(--orange)!important}
 .offer.leg{border:2px solid var(--orange);background:#120800;cursor:default}
+#leftCol{display:flex;flex-direction:column;gap:10px;width:calc(var(--gw)*3 + 22px)}#leftCol #selBox{margin:0}
+#run.playing #leftCol{width:auto}
+.fold summary small{font-family:var(--term);font-size:16px;color:var(--muted)}
 #pickCards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
 @media (hover:none){ #keys{display:none} }
 </style>
@@ -155,7 +158,7 @@ h3.org{color:var(--orange)!important}
     <div class="row"><button class="go big" data-act="start">New run</button> <span class="help" id="bestLine"></span></div>
   </div>
   <div class="box help">
-    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop: a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader, and anyone can buy <b class="mg">hexes</b> to sabotage a rival (Firewall and Decoy modules defend).<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
+    Each round everyone <b class="yel">shops</b> from one shared market, then <b class="yel">launches</b> at the same time. With <b class="yel">host pacing</b> on (the default), the shop has no timer: launch starts when everyone is ready, and the host starts each new round. You're paired against a rival; scores flip together and the <b>lower score loses hull</b> (2–4, +1 if the winner doubled you, max 6). Last ship flying wins.<br><br>Pick a <b class="yel">ship class</b> at the start. Every 3rd round there's a <b class="yel">salvage draft</b> (last place picks first), and you can sell modules to rivals on the <b class="cy">trade dock</b>. From round 2, one <b style="color:var(--orange)">legendary module</b> is auctioned each shop (max 1 per pilot): a sealed bid most rounds, and a <b style="color:var(--orange)">live bidding war</b> in rounds 4, 7, 10 and 13. From round 3 there's a public <b class="yel">bounty</b>: the first pilot to land it gets the cash. From round 2, the pilot in <b class="neg">last place</b> picks one handicap for the leader, and anyone can buy <b class="mg">hexes</b> to sabotage a rival (Firewall and Decoy modules defend).<br><br> Draw 8 cards, play up to 4 hands of 1–5 cards and use up to 3 discards (you draw back to 8).
     Each hand scores <b class="cy">Thrust</b> × <b class="mg">Overclock</b>. Then the modules on your ship fire in order, slot 1 to 6, so <b>placement matters</b>: multipliers hit harder late, some modules boost their neighbours, and a Mirror copies the one to its right. You only get <b>6 slots</b>, so keep your best.
   </div>
   <details class="box"><summary>▶ HAND TABLE</summary><table id="handTable" style="margin-top:8px"></table></details>
@@ -171,20 +174,17 @@ h3.org{color:var(--orange)!important}
     <span id="vsWrap" style="display:none">VS <b id="vs"></b></span>
     <span id="scoreWrap">SCORE <b id="score">0</b></span>
     <span id="timeWrap">TIME <b id="time">--</b></span>
+    <button data-act="sfx" id="sfxBtn" style="padding:3px 6px;font-size:8px">SOUND</button>
   </header>
   <div id="prog"><div style="width:0"></div></div>
   <div id="notice" class="note" style="display:none;margin:8px 6px 0;font-size:17px"></div>
   <div id="top">
-    <div id="grid"></div>
+    <div id="leftCol"><div id="grid"></div><div class="box" id="selBox"></div></div>
     <div id="side">
       <div class="box" id="draftBox" style="display:none;border-color:var(--yellow);box-shadow:4px 4px 0 #665500"></div>
-      <div class="box" id="hexBox" style="display:none;border-color:var(--magenta);box-shadow:4px 4px 0 #500030"></div>
       <div class="box" id="bossBox" style="display:none;border-color:var(--red);box-shadow:4px 4px 0 #600"></div>
       <div class="box" id="aucBox" style="display:none;border-color:var(--orange);box-shadow:4px 4px 0 #663300"></div>
-      <div class="box" id="pilotsBox" style="display:none"><h3>Pilots</h3><div id="pilots"></div></div>
       <div id="shopPane">
-        <div class="box" id="selBox"></div>
-        <div class="box" id="dockBox" style="display:none;border-color:var(--cyan);box-shadow:4px 4px 0 #004455"><h3 style="color:var(--cyan)">Trade dock <small>· buy rivals' modules (growth included)</small></h3><div id="dock"></div></div>
         <div class="box"><h3>Shop <small id="poolInfo"></small></h3>
           <div class="offers" id="offers"></div>
           <div class="offers" id="upOffers" style="margin-top:6px"></div>
@@ -195,7 +195,10 @@ h3.org{color:var(--orange)!important}
             <button class="go big" data-act="launchRound" id="readyBtn">Launch ▶</button>
           </div>
         </div>
+        <details class="box fold" id="hexWrap" style="display:none;border-color:var(--magenta);box-shadow:4px 4px 0 #500030"><summary style="color:var(--magenta)">▶ HEXES <small>· sabotage a rival's next launch</small></summary><div id="hexBox"></div></details>
+        <details class="box fold" id="dockBox" style="display:none;border-color:var(--cyan);box-shadow:4px 4px 0 #004455"><summary style="color:var(--cyan)">▶ TRADE DOCK <small id="dockN"></small></summary><div id="dock" style="margin-top:8px"></div></details>
       </div>
+      <div class="box" id="pilotsBox" style="display:none"><h3>Pilots</h3><div id="pilots"></div></div>
     </div>
   </div>
   <div id="playPane" style="display:none">
@@ -357,19 +360,19 @@ const MODS = {
   firewall: {n:'Firewall',       ty:'cargo',  rar:'u', cost:5, util:1, duelOnly:1, d:'Blocks the first hex aimed at you each round.'},
   decoy:    {n:'Decoy Drone',    ty:'sensor', rar:'c', cost:3, util:1, duelOnly:1, d:'Does nothing, but a blockade shot that hits it is wasted (the attacker still sees HIT).'},
   // Legendary (Phase 5): auction only, one copy per match. cost = solo black-market price and the base for scrap value.
-  quasar:   {n:'Quasar Heart',   ty:'engine', rar:'L', cost:14, d:'×3 Overclock.', fx:()=>({x:3})},
-  paradox:  {n:'Paradox Drive',  ty:'engine', rar:'L', cost:12, d:'×1.5 Overclock on your 2nd hand, ×2 on your 3rd, ×2.5 on your 4th.',
-             fx:st=>st.ctx.played>0?{x:1+0.5*st.ctx.played}:null},
+  quasar:   {n:'Quasar Heart',   ty:'engine', rar:'L', cost:14, d:'×2.5 Overclock.', fx:()=>({x:2.5})},
+  paradox:  {n:'Paradox Drive',  ty:'engine', rar:'L', cost:12, d:'×1.8 Overclock on your 2nd hand, ×2.6 on your 3rd, ×3.4 on your 4th.',
+             fx:st=>st.ctx.played>0?{x:Math.round((1+0.8*st.ctx.played)*10)/10}:null},
   tidal:    {n:'Tidal Lock',     ty:'engine', rar:'L', cost:13, d:'×2 Overclock, or ×4 if this hand is the same type as your previous hand.',
              fx:st=>({x:st.ctx.prevKey===st.key?4:2})},
-  horizon:  {n:'Event Horizon',  ty:'fuel',   rar:'L', cost:12, d:'×0.6 more Overclock for each discard you still have (3 left: ×2.8).',
-             fx:st=>st.ctx.discardsLeft>0?{x:Math.round((1+0.6*st.ctx.discardsLeft)*10)/10}:null},
-  dyson:    {n:'Dyson Swarm',    ty:'fuel',   rar:'L', cost:12, d:'+2 Overclock for every $1 you are holding, up to +60.',
-             fx:st=>st.ctx.money>0?{o:Math.min(60,2*st.ctx.money)}:null},
-  gravity:  {n:'Gravity Well',   ty:'sensor', rar:'L', cost:12, d:'Scoring cards add their rank value as Overclock too.',
-             fx:st=>({o:st.scoring.reduce((a,c)=>a+rankValue(c.r),0)})},
-  crown:    {n:'Crown of Stars', ty:'sensor', rar:'L', cost:13, d:'×1.25 Overclock for each scoring A, K, Q or J.',
-             fx:st=>{ const n=st.scoring.filter(c=>c.r>=11).length; return n?{x:Math.round(Math.pow(1.25,n)*100)/100}:null; }},
+  horizon:  {n:'Event Horizon',  ty:'fuel',   rar:'L', cost:12, d:'×0.8 more Overclock for each discard you still have (3 left: ×3.4).',
+             fx:st=>st.ctx.discardsLeft>0?{x:Math.round((1+0.8*st.ctx.discardsLeft)*10)/10}:null},
+  dyson:    {n:'Dyson Swarm',    ty:'fuel',   rar:'L', cost:12, d:'+1 Overclock for every $1 you are holding, up to +40.',
+             fx:st=>st.ctx.money>0?{o:Math.min(40,st.ctx.money)}:null},
+  gravity:  {n:'Gravity Well',   ty:'sensor', rar:'L', cost:12, d:'Scoring cards add half their rank value as Overclock too.',
+             fx:st=>({o:Math.ceil(st.scoring.reduce((a,c)=>a+rankValue(c.r),0)/2)})},
+  crown:    {n:'Crown of Stars', ty:'sensor', rar:'L', cost:13, d:'×1.5 Overclock for each scoring A, K, Q or J.',
+             fx:st=>{ const n=st.scoring.filter(c=>c.r>=11).length; return n?{x:Math.round(Math.pow(1.5,n)*100)/100}:null; }},
   admiral:  {n:"Admiral's Flag", ty:'cargo',  rar:'L', cost:12, d:'×0.4 more Overclock for each different module type on your ship (all four: ×2.6).',
              fx:st=>({x:Math.round((1+0.4*new Set(st.grid.filter(Boolean).map(g=>MODS[g.k].ty)).size)*10)/10})},
 };
@@ -446,14 +449,14 @@ const CLASSES = {
   interceptor:{n:'Interceptor',  d:'+1 discard every round.'},
   carrier:    {n:'Carrier',      d:'+1 hand size (draw 9 cards), but 1 fewer discard each round.'},
   gambler:    {n:'Gambler',      d:'The shop shows 6 modules, your first reroll each shop is free (later ones $1), and +$2 every payday.', pay:2},
-  miner:      {n:'Mining Barge', d:'+$4 every payday.', pay:4},
+  miner:      {n:'Mining Barge', d:'+$3 every payday.', pay:3},
   tank:       {n:'Dreadnought',  d:'+4 max hull (+2 in solo).', hull:4, soloHull:2},
-  salvager:   {n:'Salvager',     d:'Modules cost $2 less, scrapping refunds full price, and +$1 every payday.', pay:1},
+  salvager:   {n:'Salvager',     d:'Modules cost $1 less and scrapping refunds full price.'},
 };
 const slotsFor=cls=>GRID+(cls==='freighter'?1:0);
 const rerollCost=(cls,n=1)=>cls==='gambler'?(n<=1?0:1):REROLL_COST;   // n = which reroll this shop (1st, 2nd…)
 const shopSize=cls=>cls==='gambler'?SHOP_MODS+2:SHOP_MODS;
-const priceFor=(k,cls)=>Math.max(1,MODS[k].cost-(cls==='salvager'?2:0));
+const priceFor=(k,cls)=>Math.max(1,MODS[k].cost-(cls==='salvager'?1:0));
 const scrapValue=(g,cls)=>cls==='salvager'?g.paid:Math.floor(g.paid*SELL_FRAC);
 function classChoices(rng=Math.random){ return shuffle(Object.keys(CLASSES),rng).slice(0,CLASS_CHOICES); }
 
@@ -488,6 +491,7 @@ function applyUpgrade(deck,u,id,newId){
 const AUC_FROM = 2;                  // first round with an auction
 const LIVE_EVERY = 3, LIVE_AT = 1;   // live bidding war when round % 3 === 1: rounds 4, 7, 10, 13 (drafts are 3, 6, 9)
 const AUC_MIN = [3, 6];              // opening bid is $3–6, rolled per auction
+const LEG_MAX = 1;                   // a pilot can own at most 1 legendary (sims: without a cap the richest pilot hoarded 3–4 and won)
 const LIVE_SECS = 30, SNIPE_SECS = 3, BID_STEP = 1;   // a bid in the last 3 s resets the clock to 3 s
 const SOLO_MARKET_EVERY = 2;         // solo: a black-market legendary at a fixed price every 2nd round
 const isLive = n => n>=AUC_FROM && n%LIVE_EVERY===LIVE_AT;
@@ -503,15 +507,15 @@ function sealedWinner(bids,min,hullOf){
 const BOUNTY_FROM = 3;
 const HT=k=>`${HAND_TYPES[k].n} (${HAND_TYPES[k].p})`;
 const BOUNTIES = {   // ok(st,b) is checked on every hand you launch; the first pilot to land it claims the cash, paid at the reveal
-  fleet:   {pay:7,  d:b=>`First to play a ${SUIT_NAME[b.s]} ${HT('flush')}`, ok:(st,b)=>has(st,'flush')&&st.scoring.every(c=>c.s===b.s)},
+  fleet:   {pay:9,  d:b=>`First to play a ${SUIT_NAME[b.s]} ${HT('flush')}`, ok:(st,b)=>has(st,'flush')&&st.scoring.every(c=>c.s===b.s)},
   full:    {pay:8,  d:()=>`First to play a ${HT('full')}`, ok:st=>st.key==='full'},
-  quad:    {pay:12, d:()=>`First to play a ${HT('quad')}`, ok:st=>st.key==='quad'},
+  trio:    {pay:5,  d:()=>`First to play a ${HT('trio')} or Four of a Kind`, ok:st=>st.key==='trio'||st.key==='quad'},
   straight:{pay:6,  d:()=>`First to play a ${HT('straight')}`, ok:st=>has(st,'straight')},
   aces:    {pay:5,  d:()=>'First to score a hand with two or more Aces', ok:st=>st.scoring.filter(c=>c.r===14).length>=2},
   big:     {pay:6,  d:b=>`First single hand worth ${fmt(b.v)} or more`, ok:(st,b)=>st.total>=b.v},
 };
 function rollBounty(n,rng=Math.random){ const ks=Object.keys(BOUNTIES), k=ks[rng()*ks.length|0], b={n,k,pay:BOUNTIES[k].pay};
-  if(k==='fleet') b.s=SUITS[rng()*4|0]; if(k==='big') b.v=Math.round(targetFor(n)*0.4/50)*50; return b; }
+  if(k==='fleet') b.s=SUITS[rng()*4|0]; if(k==='big') b.v=Math.round(targetFor(n)*1.5/50)*50; return b; }
 
 // ============ RIVAL BOSS (Phase 6): last place picks one handicap for the leader ============
 const BOSS_FROM = 2, BOSS_CHOICES = 3, TOLL = 4;
@@ -723,7 +727,7 @@ function onReveal(R){
   const res=R.results||[], mine=res.find(r=>r.a===ME||r.b===ME), me=room.players[ME];
   let won=false, html='';
   if(mine){ const iA=mine.a===ME, my=iA?mine.sa:mine.sb, their=iA?mine.sb:mine.sa, opp=iA?mine.b:mine.a, dmg=iA?mine.dmgA:mine.dmgB;
-    won=mine.win===ME;
+    won=mine.win===ME; (won?SFX.win:SFX.lose)();
     const oppName=opp==null?`Ghost <small class="help">(copy of ${pname(mine.ghostOf)})</small>`:pname(opp);
     $('resHead').innerHTML=`ROUND ${R.n}: `+(won?'<span class="pos">VICTORY</span>':mine.win==null?'<span class="yel">DRAW</span>':'<span class="neg">DEFEAT</span>');
     html+=`<div class="vsbig"><span class="yel">${fmt(my)}</span> <span class="help">you</span><br><span class="help">vs</span><br><span class="${won?'':'neg'}">${fmt(their)}</span> <span class="help">${oppName}</span></div>`;
@@ -740,6 +744,10 @@ function onReveal(R){
     html+=`<div class="help" style="margin-top:8px">PAYDAY: base $${pay.base}${pay.win?` + win $${pay.win}`:''} + interest $${pay.interest}${pay.salvage?` + salvage $${pay.salvage}`:''}${pay.bounty?` + hunter $${pay.bounty}`:''}${pay.wanted?` + bounty $${pay.wanted}`:''}${pay.ship?` + ship $${pay.ship}`:''} = <b class="yel">+$${pay.total}</b> (you have $${RUN.money})</div>`; }
   html+=`<div class="help" id="nextIn" style="margin-top:6px"></div>`+nextRoundBtn();
   RUN.history.push({round:R.n,score:mine?(mine.a===ME?mine.sa:mine.sb):0,won});
+  if(me.alive!==false||me.outRound===R.n){ const bt2=room.bounty, legs=RUN.grid.filter(g=>g&&MODS[g.k].rar==='L').map(g=>MODS[g.k].n);
+    if(bt2&&bt2.n===R.n&&bt2.claimed&&bt2.claimed.id===ME) RUN.nBounty=(RUN.nBounty||0)+1;
+    NET.update(rp(`players/${ME}/stats`),{wins:RUN.history.filter(h=>h.won).length, best:RUN.bestHand?RUN.bestHand.total:0, bestName:RUN.bestHand?RUN.bestHand.name:'', leg:legs.join(', ')||'',
+      bounties:RUN.nBounty||0, hexCast:RUN.nHexCast||0, hexTaken:(RUN.hexes||[]).filter(h=>!h.blocked).length}); }
   $('resBody').innerHTML=html; $('nextBtn').style.display='none'; $('result').style.display='flex';
 }
 const nextRoundBtn=()=>room.paced&&room.host===ME&&room.state==='play'?`<br><button class="go big" data-act="nextRound">Start next round ▶</button>`:'';
@@ -763,6 +771,13 @@ function renderStandings(){
   const R=room.round||{};
   $('final').innerHTML=`<table class="hist">${st.map((p,i)=>`<tr class="${p.id===ME?'yel':''}"><td>${i+1}. ${esc(p.name)}</td><td class="r">${p.alive?`hull ${p.hull}`:`<span class="neg">out R${p.outRound}</span>`}</td><td class="r help">${fmt(p.total)}</td></tr>`).join('')}</table>
     <div class="help" style="margin-top:6px">${final?`${R.n||0} rounds played.`:`Round ${R.n} · ${R.phase}`} Right column: total score.</div>`;
+  if(final){ const S=p=>p.stats||{}, top=(f)=>st.slice().sort((a,b)=>f(b)-f(a))[0];
+    const big=top(p=>S(p).best||0), hx=top(p=>S(p).hexCast||0), bh=top(p=>S(p).bounties||0);
+    $('final').innerHTML+=`<table class="hist" style="margin-top:10px;font-size:17px"><tr class="help"><td>Pilot</td><td class="r">Wins</td><td class="r">Best hand</td><td class="r">Bnty</td><td class="r">Hex</td></tr>`+
+      st.map(p=>`<tr><td>${esc(p.name)}${S(p).leg?`<br><small style="color:var(--orange)">${esc(S(p).leg)}</small>`:''}</td><td class="r">${S(p).wins||0}</td><td class="r yel">${fmt(S(p).best||0)}</td><td class="r">${S(p).bounties||0}</td><td class="r">${S(p).hexCast||0}/${S(p).hexTaken||0}</td></tr>`).join('')+`</table>
+      <div class="help" style="margin-top:6px">${S(big).best?`Biggest hand: <b class="yel">${esc(big.name)}</b> (${fmt(S(big).best)}, ${esc(S(big).bestName)}). `:''}${S(hx).hexCast?`Most hexes cast: <b class="mg">${esc(hx.name)}</b>. `:''}${S(bh).bounties?`Bounty hunter: <b class="yel">${esc(bh.name)}</b>.`:''} Hex = cast/taken.</div>`; }
+  const ghostOK=!final&&RUN&&RUN.out&&R.phase==='shop'&&RUN.ghostHexed!==R.n;
+  if(ghostOK) $('final').innerHTML+=`<div class="note" style="margin-top:10px;border-color:var(--magenta);color:var(--magenta)">GHOST HEX · once per round, free: drop ${JUNK_N} debris cards into a pilot's deck<div class="row" style="margin-top:6px">${aliveIds().map(id=>`<button data-act="ghex" data-id="${id}">${pname(id)}</button>`).join('')}</div></div>`;
   $('overBtns').innerHTML=`<button data-act="home">Leave</button>`+(!final&&R.phase==='reveal'?nextRoundBtn().replace('<br>',''):'');
   $('result').style.display='none'; $('over').style.display='flex';
 }
@@ -869,6 +884,7 @@ function listModule(){ const i=RUN.sel, g=RUN.grid[i]; if(!g||!RUN.duel) return;
 async function buyListing(id){
   const o=(room.dock||{})[id]; if(!o||o.status!=='open'||o.from===ME) return;
   if(RUN.money<o.price) return msg(`Need $${o.price}.`);
+  if(MODS[o.mod.k].rar==='L'&&legOwned()>=LEG_MAX) return msg(`You already own ${LEG_MAX} legendary.`);
   const free=RUN.grid.indexOf(null); if(free<0) return msg('Free a slot first (sell or list a module).');
   RUN.money-=o.price; RUN.grid[free]={k:o.mod.k,paid:o.price,v:o.mod.v||0}; render();
   const res=await NET.tx(rp('dock/'+id),x=>x&&x.status==='open'&&x.from!==ME?Object.assign(x,{status:'sold',buyer:ME,buyerName:myName()}):undefined);
@@ -914,6 +930,7 @@ function renderDock(){
   const box=$('dockBox'); if(!RUN.duel||RUN.phase!=='shop'||RUN.out){ box.style.display='none'; return; }
   box.style.display='block';
   const open=Object.entries(room.dock||{}).filter(([,o])=>o.status==='open').sort((a,b)=>a[1].t-b[1].t);
+  $('dockN').textContent=open.length?`· ${open.length} for sale`:'· sell modules to rivals';
   const free=RUN.grid.includes(null);
   $('dock').innerHTML=open.length?open.map(([id,o])=>{ const m=MODS[o.mod.k], mine=o.from===ME;
     return `<div class="dk"><span>${px('m_'+o.mod.k)} <b>${m.n}</b>${o.mod.v?` <span class="cy">+${o.mod.v}</span>`:''} <small class="help">${mine?'yours':esc(o.fromName)}</small></span>
@@ -926,13 +943,13 @@ function castHex(k,extra){
   const t=RUN.hexT, H=HEXES[k], tp=room.players[t]; if(!t||!tp||!tp.alive||RUN.round<HEX_FROM) return;
   RUN.hexed=RUN.hexed||{}; if(RUN.hexed[t]===RUN.round) return msg(`You've already hexed ${pname(t)} this round.`);
   if(RUN.money<H.cost) return msg(`Need $${H.cost}.`);
-  RUN.money-=H.cost; RUN.hexed[t]=RUN.round; RUN.hexMode=null;
+  RUN.money-=H.cost; RUN.hexed[t]=RUN.round; RUN.hexMode=null; RUN.nHexCast=(RUN.nHexCast||0)+1;
   NET.push(rp('inbox/'+t),{hex:{k,...(extra||{}),from:ME,fromName:myName()}});
   msg(`${H.n} sent at ${pname(t)}.`+(k==='blockade'?' Result incoming…':''));
 }
 function receiveHex(h){   // runs in the victim's browser: hidden info (their grid) never leaves it
   const n=RUN.phase==='shop'?RUN.round:RUN.round+1, H=HEXES[h.k]; if(!H) return;
-  const rec={...h,n}; (RUN.hexes=RUN.hexes||[]).push(rec);
+  const rec={...h,n}; (RUN.hexes=RUN.hexes||[]).push(rec); SFX.hex();
   if(countMod(RUN.grid,'firewall')&&RUN.fwUsed!==n){ RUN.fwUsed=n; rec.blocked=true;
     NET.push(rp('inbox/'+h.from),{note:`Your ${H.n} on ${myName()} was blocked by a Firewall.`}); RUN.flash=`Firewall blocked a ${H.n}!`; return; }
   if(h.k==='blockade'){ const g=RUN.grid[h.slot]; rec.hit=!!g; if(g&&g.k!=='decoy') g.off=n; rec.decoy=!!g&&g.k==='decoy';
@@ -945,9 +962,9 @@ const hexLine=(h,i)=>{ const H=HEXES[h.k];
   return `<span style="color:var(--magenta)">HEXED</span> · ${H.n}${h.k==='jam'?` (${SUIT_NAME[h.s]})`:''}${h.k==='blockade'?(h.decoy?' · Decoy took it':h.hit?' · module offline':' · missed'):''}${h.blocked?' · <span class="pos">blocked</span>':''}`+
     ` · ${h.revealed?`by <b>${esc(h.fromName)}</b>`:`<button data-act="hexrev" data-i="${i}" style="padding:2px 5px;font-size:8px">Unmask $${HEX_REVEAL}</button>`}`; };
 function renderHex(){ const box=$('hexBox');
-  if(!RUN.duel||RUN.phase!=='shop'||RUN.out||RUN.round<HEX_FROM){ box.style.display='none'; return; } box.style.display='block';
+  if(!RUN.duel||RUN.phase!=='shop'||RUN.out||RUN.round<HEX_FROM){ $('hexWrap').style.display='none'; return; } $('hexWrap').style.display='block';
   const rivals=aliveIds().filter(id=>id!==ME), t=RUN.hexT&&rivals.includes(RUN.hexT)?RUN.hexT:null, done=id=>(RUN.hexed||{})[id]===RUN.round;
-  let h=`<h3 style="color:var(--magenta)">Hexes <small>· sabotage one rival's next launch</small></h3><div class="row">`+
+  let h=`<div class="row" style="margin-top:8px">`+
     rivals.map(id=>`<button data-act="hext" data-id="${id}" class="${id===t?'on':''}" ${done(id)?'disabled':''}>${pname(id)}${done(id)?' ✓':''}</button>`).join('')+`</div>`;
   if(t&&!done(t)){
     h+=`<div class="offers" style="margin-top:6px">`+Object.entries(HEXES).map(([k,H])=>`<button class="offer" data-act="hexk" data-k="${k}" ${RUN.money<H.cost?'disabled':''} style="${RUN.hexMode===k?'border-color:var(--magenta)':''}"><span><b class="n">${H.n}</b>${H.d}</span><span class="pr">$${H.cost}</span></button>`).join('')+`</div>`;
@@ -979,10 +996,12 @@ function renderNotice(){ const el=$('notice'); if(!RUN||RUN.phase==='final'||RUN
   el.style.display=parts.length?'block':'none'; el.innerHTML=parts.join('<br>'); }
 
 // ============ PHASE 5: AUCTIONS (client side) ============
+const legOwned=()=>RUN.grid.filter(g=>g&&MODS[g.k].rar==='L').length+(RUN.incoming||[]).length+(RUN.swap&&RUN.swap.prize?1:0);
 const myAuction=()=>{ const A=RUN.duel&&room.auction; return A&&A.n===RUN.round?A:null; };
 async function sealBid(amt){   // amt 0 = withdraw. Your bid is held (escrow) until the auction closes.
   const A=myAuction(); if(!A||A.closed||A.kind!=='sealed') return;
   amt=Math.max(0,Math.floor(amt)); if(amt&&amt<A.min) return msg(`The opening bid is $${A.min}.`);
+  if(amt&&legOwned()>=LEG_MAX) return msg(`You already own ${LEG_MAX} legendary.`);
   let prev=0;
   const res=await NET.tx(rp('auction'),x=>{ if(!x||x.n!==A.n||x.closed) return undefined;
     x.bids=x.bids||{}; prev=(x.bids[ME]&&x.bids[ME].amt)||0;
@@ -992,7 +1011,7 @@ async function sealBid(amt){   // amt 0 = withdraw. Your bid is held (escrow) un
   RUN.money+=prev-amt; msg(amt?`Sealed bid: $${amt}. It's held until the auction closes; refunded if you lose.`:'Bid withdrawn and refunded.'); render();
 }
 async function liveBid(){
-  const A=myAuction(); if(!A||A.closed||A.kind!=='live') return;
+  const A=myAuction(); if(!A||A.closed||A.kind!=='live') return; if(legOwned()>=LEG_MAX) return msg(`You already own ${LEG_MAX} legendary.`);
   let paid=0, prevTop=null;
   const res=await NET.tx(rp('auction'),x=>{ if(!x||x.n!==A.n||x.closed||now()>x.ends) return undefined;
     if(x.top&&x.top.id===ME) return undefined;
@@ -1000,7 +1019,7 @@ async function liveBid(){
     paid=need; prevTop=x.top||null; x.top={id:ME,name:myName(),amt:need,t:now()};
     x.nBids=(x.nBids||0)+1; if(x.ends-now()<SNIPE_SECS*1000) x.ends=now()+SNIPE_SECS*1000; return x; });
   if(!res.committed){ msg('Bid missed: someone got there first, or the clock ran out.'); return render(); }
-  RUN.money-=paid;
+  RUN.money-=paid; SFX.bid();
   if(prevTop) NET.push(rp('inbox/'+prevTop.id),{cash:prevTop.amt, note:`${myName()} outbid you on the ${MODS[A.k].n}: your $${prevTop.amt} is refunded.`});
   msg(''); render();
 }
@@ -1013,7 +1032,7 @@ function buyMarket(){   // solo black market
 function legHTML(k,extra){ const m=MODS[k];
   return `<div class="offer leg"><span class="spr">${px('m_'+k)}</span><span><b class="n">${m.n}</b><span class="rar L">legendary</span> <span class="help">${TYPE_NAME[m.ty]}</span><br>${m.d}</span>${extra||''}</div>`; }
 function renderAuction(){
-  const box=$('aucBox');
+  const box=$('aucBox'); const A0=RUN.duel&&room.auction; if(A0&&A0.top&&A0.top.id!==ME&&A0.top.amt!==RUN.lastTop){ RUN.lastTop=A0.top.amt; SFX.bid(); }
   if(RUN.phase!=='shop'||RUN.out){ box.style.display='none'; return; }
   if(!RUN.duel){ const b=RUN.bm; if(!b||b.sold){ box.style.display='none'; return; } const cost=MODS[b.k].cost;
     box.style.display='block';
@@ -1026,6 +1045,8 @@ function renderAuction(){
   if(A.closed){
     body=A.win?`<div class="vsbig" style="font-size:11px">SOLD TO <span class="${A.win.id===ME?'pos':'yel'}">${A.win.id===ME?'YOU':esc(A.win.name||pname(A.win.id))}</span> FOR <span class="yel">$${A.win.amt}</span></div>`
       :`<div class="help">No bids. It goes back in the vault for a later auction.</div>`;
+  } else if(legOwned()>=LEG_MAX&&!((A.bids||{})[ME])&&!(A.top&&A.top.id===ME)){
+    body=`<div class="help">You already fly a legendary (max ${LEG_MAX} per pilot), so you sit this one out.${A.kind==='live'&&A.top?` Top bid: <b class="yel">$${A.top.amt}</b> · ${esc(A.top.name)}.`:''}</div>${A.kind==='live'?'<span id="aucT" class="neg"></span>':''}`;
   } else if(A.kind==='sealed'){
     const mine=(A.bids||{})[ME], n=Object.keys(A.bids||{}).length, cur=mine?mine.amt:0;
     if(!RUN.bidAmt) RUN.bidAmt=Math.max(A.min,cur);
@@ -1082,7 +1103,7 @@ async function buyMod(slot){
   if((poolNow()[k]||0)<=0) return msg('Sold out.');
   const free=RUN.grid.indexOf(null);
   if(free<0){ RUN.swap={slot,k,cost}; RUN.sel=-1; return msg(''); }   // ship full: pick a module to scrap for it
-  RUN.money-=cost; RUN.grid[free]={k,paid:cost,v:0}; RUN.shop.mods[slot]=null; RUN.sel=-1; msg('');
+  RUN.money-=cost; RUN.grid[free]={k,paid:cost,v:0}; RUN.shop.mods[slot]=null; RUN.sel=-1; msg(''); SFX.buy();
   if(!RUN.duel){ RUN.pool[k]--; return; }
   // shared market: only one pilot can take the last copy
   const res=await NET.tx(rp('pool/'+k),c=>c>0?c-1:undefined);
@@ -1214,16 +1235,16 @@ async function animate(st,cards){
   render(); await wait(1.4);
   const per=st.steps.length>12?0.65:1;
   for(const s of st.steps){
-    if(s.card!=null){ ANIM.lit=s.card; ANIM.cell=-1; ANIM.T+=s.t; ANIM.pop='+'+s.t; render(); bump('thrV'); }
+    if(s.card!=null){ ANIM.lit=s.card; ANIM.cell=-1; ANIM.T+=s.t; ANIM.pop='+'+s.t; render(); bump('thrV'); SFX.card(ANIM.k=(ANIM.k||0)+1); }
     else if(s.damp){ ANIM.lit=-1; ANIM.cell=-1; ANIM.O*=s.x; render(); bump('ocV'); }
     else { ANIM.lit=-1; ANIM.cell=s.cell;
       if(s.relay){ ANIM.pop='RELAY'; ANIM.pc='var(--yellow)'; }
       else { if(s.t) ANIM.T+=s.t; if(s.o) ANIM.O+=s.o; if(s.x) ANIM.O*=s.x;
         ANIM.pop=(s.copy!=null?'COPY ':'')+(s.x?'×'+s.x:s.o?'+'+s.o:'+'+s.t); ANIM.pc=s.t&&!s.o&&!s.x?'var(--cyan)':'var(--magenta)'; }
-      render(); bump(s.t&&!s.o&&!s.x?'thrV':'ocV'); }
+      render(); bump(s.t&&!s.o&&!s.x?'thrV':'ocV'); if(!G.auto) SFX.mod(); }
     await wait(per);
   }
-  ANIM.lit=-1; ANIM.cell=-1; ANIM.O=st.oc; ANIM.total=st.total; render(); bump('htotal'); await wait(2.4);
+  ANIM.lit=-1; ANIM.cell=-1; ANIM.O=st.oc; ANIM.total=st.total; render(); bump('htotal'); SFX.total(); await wait(2.4);
   G.played=[]; ANIM=null;
 }
 
@@ -1238,7 +1259,7 @@ function render(){
   if(!RUN) return;
   const play=['play','result','waiting','reveal'].includes(RUN.phase);
   $('run').classList.toggle('playing',play);
-  $('shopPane').style.display=play?'none':'block'; $('playPane').style.display=play?'block':'none';
+  $('shopPane').style.display=play?'none':'block'; $('playPane').style.display=play?'block':'none'; $('selBox').style.display=play?'none':'block';
   $('side').style.display=play?'none':'block';
   // header
   const target=targetFor(RUN.round);
@@ -1262,7 +1283,7 @@ function render(){
     return `<div class="${cls}" data-act="cell" data-i="${i}"${fire?` data-pop="${ANIM.pop}" style="--pc:${ANIM.pc}"`:''}><span class="ord">${i+1}${i>=GRID?' BAY':''}</span>${g?px('m_'+g.k)+`<span class="nm">${MODS[g.k].n}</span>`+(g.v?`<span class="gv">+${g.v}</span>`:'')+(g.off===RUN.round?'<span class="gv" style="color:var(--red);left:3px;right:auto">OFFLINE</span>':''):''}</div>`;
   }).join('');
   renderNotice();
-  if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; $('bossBox').style.display='none'; $('hexBox').style.display='none'; } else renderShop();
+  if(play){ renderPlay(); $('draftBox').style.display='none'; $('aucBox').style.display='none'; $('bossBox').style.display='none'; } else renderShop();
 }
 function renderShop(){
   const s=RUN.sel>=0&&RUN.grid[RUN.sel];
@@ -1342,6 +1363,9 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
   if(a==='create') return createRoom();
   if(a==='join') return joinRoom();
   if(a==='startMatch') return startMatch();
+  if(a==='sfx'){ SFX_ON=!SFX_ON; try{ localStorage.setItem('sj_sfx',SFX_ON?'on':'off'); }catch(e){} el.textContent=SFX_ON?'SOUND':'MUTED'; if(SFX_ON) SFX.buy(); return; }
+  if(a==='ghex'){ if(RUN&&RUN.out&&room.round&&room.round.phase==='shop'&&RUN.ghostHexed!==room.round.n&&room.players[el.dataset.id]&&room.players[el.dataset.id].alive){ RUN.ghostHexed=room.round.n;
+    NET.push(rp('inbox/'+el.dataset.id),{hex:{k:'junk',from:ME,fromName:myName()+' (ghost)'}}); renderStandings(); } return; }
   if(a==='pace'){ if(room&&room.host===ME&&room.state==='lobby') NET.update(`starjack/rooms/${ROOM}`,{paced:!room.paced}); return; }
   if(a==='nextRound'){ if(room&&room.host===ME&&room.round&&room.round.phase==='reveal') NET.update(rp('round'),{go:true}); el.disabled=true; return; }
   if(a==='forceLaunch'){ if(room&&room.host===ME&&room.round&&room.round.phase==='shop') NET.update(rp('round'),{force:true}); return; }
@@ -1397,6 +1421,15 @@ setInterval(()=>{
   if(RUN.phase==='shop'&&!RUN.pick){ RUN.timeLeft-=dt; renderTime(); if(RUN.timeLeft<=0) startPlay(); }
   else if(RUN.phase==='play'&&G&&!G.over&&!G.auto&&!G.busy){ G.timeLeft-=dt; renderTime(); if(G.timeLeft<=0) autoPlay(); }
 },100);
+
+// ============ SOUND (WebAudio blips, no files) ============
+let SFX_ON=(()=>{ try{ return localStorage.getItem('sj_sfx')!=='off'; }catch(e){ return true; } })(), AC=null;
+function beep(f,d=0.06,type='square',vol=0.04,slide=0){ if(!SFX_ON) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(f*slide,t+d); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+0.02); }catch(e){} }
+const SFX={card:n=>beep(520+40*Math.min(n,12),0.05), mod:()=>beep(700,0.08,'square',0.035,1.6), total:()=>beep(330,0.3,'triangle',0.06,2.5),
+  win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.14,'triangle',0.06),i*110)), lose:()=>beep(320,0.5,'sawtooth',0.035,0.35),
+  bid:()=>beep(990,0.06,'square',0.03,1.2), hex:()=>beep(180,0.35,'sawtooth',0.05,0.5), buy:()=>beep(620,0.07,'square',0.03,1.4), tick:()=>beep(1200,0.03,'square',0.02)};
 
 // ============ RETRO SKIN: PIXEL SPRITES + STARFIELD (from Overclock) ============
 // Each sprite is a grid of palette letters ('.' = transparent). Module sprites use a type template;
