@@ -131,6 +131,7 @@ h3.org{color:var(--orange)!important}
 </head>
 <body>
 <canvas id="stars"></canvas>
+<button data-act="music" id="musBtn" style="position:fixed;right:8px;bottom:8px;z-index:6;padding:5px 7px;font-size:8px;opacity:.75">MUSIC ON</button>
 
 <div id="lobby">
   <h1>STAR JACK</h1>
@@ -1363,6 +1364,7 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
   if(a==='create') return createRoom();
   if(a==='join') return joinRoom();
   if(a==='startMatch') return startMatch();
+  if(a==='music'){ MUSIC_ON=!MUSIC_ON; try{ localStorage.setItem('sj_music',MUSIC_ON?'on':'off'); }catch(e){} if(MUSIC_ON) musicStart(); else musicStop(); renderMusicBtn(); return; }
   if(a==='sfx'){ SFX_ON=!SFX_ON; try{ localStorage.setItem('sj_sfx',SFX_ON?'on':'off'); }catch(e){} el.textContent=SFX_ON?'SOUND':'MUTED'; if(SFX_ON) SFX.buy(); return; }
   if(a==='ghex'){ if(RUN&&RUN.out&&room.round&&room.round.phase==='shop'&&RUN.ghostHexed!==room.round.n&&room.players[el.dataset.id]&&room.players[el.dataset.id].alive){ RUN.ghostHexed=room.round.n;
     NET.push(rp('inbox/'+el.dataset.id),{hex:{k:'junk',from:ME,fromName:myName()+' (ghost)'}}); renderStandings(); } return; }
@@ -1431,6 +1433,42 @@ const SFX={card:n=>beep(520+40*Math.min(n,12),0.05), mod:()=>beep(700,0.08,'squa
   win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.14,'triangle',0.06),i*110)), lose:()=>beep(320,0.5,'sawtooth',0.035,0.35),
   bid:()=>beep(990,0.06,'square',0.03,1.2), hex:()=>beep(180,0.35,'sawtooth',0.05,0.5), buy:()=>beep(620,0.07,'square',0.03,1.4), tick:()=>beep(1200,0.03,'square',0.02)};
 
+// ============ MUSIC: an original 8-bar chiptune loop, sequenced live with WebAudio (no files) ============
+// A minor, i–VI–III–VII (Am F C G), 112 BPM. Triangle bass, square arpeggio + lead, noise drums only while launching.
+const MUSIC_BPM = 112, MUSIC_VOL = 0.05;
+const M_CHORDS = [[45,[69,72,76]],[41,[65,69,72]],[48,[67,72,76]],[43,[67,71,74]]];   // [bass root, arpeggio notes], 2 bars each
+const M_LEAD = [76,0,74,76,0,72,69,0, 72,74,76,0,79,0,76,0, 72,0,69,72,0,77,76,0, 74,0,72,0,69,0,0,0,
+                76,0,79,76,0,72,74,76, 79,0,81,0,79,76,0,0, 74,0,79,74,0,71,74,0, 76,0,74,0,71,0,67,0];   // eighth notes, 0 = rest
+let MUSIC_ON=(()=>{ try{ return localStorage.getItem('sj_music')!=='off'; }catch(e){ return true; } })();
+const MUS={gain:null, noise:null, step:0, next:0, timer:null};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function mNote(type,m,t,d,vol){ const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(mtof(m),t);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t+d+0.02); }
+function mNoise(t,d,vol,hp){ const src=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(); src.buffer=MUS.noise; f.type='highpass'; f.frequency.value=hp;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); src.connect(f); f.connect(g); g.connect(MUS.gain); src.start(t); src.stop(t+d+0.02); }
+function mKick(t){ const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(40,t+0.12);
+  g.gain.setValueAtTime(0.9,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.15); o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t+0.17); }
+function musicTick(){
+  const sx=60/MUSIC_BPM/4, intense=RUN&&RUN.phase==='play';   // 16th-note length; drums kick in while launching
+  while(MUS.next<AC.currentTime+0.25){
+    const i=MUS.step%128, t=MUS.next, bar=i>>4, [root,arp]=M_CHORDS[(bar>>1)%4];
+    if(i%2===0) mNote('triangle',root+((i>>1)%2?12:0),t,sx*1.8,0.55);                 // bass: root / octave eighths
+    mNote('square',arp[i%3]+(i%6>2?12:0),t,sx*0.8,0.07);                                  // arpeggio
+    const ld=i%2===0?M_LEAD[i>>1]:0; if(ld) mNote('square',ld,t,sx*1.9,intense?0.16:0.12); // lead
+    if(intense){ if(i%8===0) mKick(t); if(i%8===4) mNoise(t,0.12,0.35,1500); if(i%2===1) mNoise(t,0.03,0.12,7000); }
+    else if(i%8===4) mNoise(t,0.03,0.08,7000);
+    MUS.step++; MUS.next+=sx; }
+}
+function musicStart(){ if(!MUSIC_ON||MUS.timer) return;
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume();
+    if(!MUS.gain){ MUS.gain=AC.createGain(); MUS.gain.connect(AC.destination);
+      const n=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate), d=n.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; MUS.noise=n; }
+    MUS.gain.gain.setValueAtTime(MUSIC_VOL,AC.currentTime); MUS.next=AC.currentTime+0.1; MUS.timer=setInterval(musicTick,50); }catch(e){} }
+function musicStop(){ if(MUS.timer){ clearInterval(MUS.timer); MUS.timer=null; } if(MUS.gain&&AC) MUS.gain.gain.setValueAtTime(0,AC.currentTime); }
+function renderMusicBtn(){ const b=$('musBtn'); if(b) b.textContent=MUSIC_ON?'MUSIC ON':'MUSIC OFF'; }
+// browsers only allow audio after a tap or key press, so the loop starts on the first one
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>musicStart()));
+
 // ============ RETRO SKIN: PIXEL SPRITES + STARFIELD (from Overclock) ============
 // Each sprite is a grid of palette letters ('.' = transparent). Module sprites use a type template;
 // 'X' is replaced by the module's own colour. Edit freely; any size works.
@@ -1491,7 +1529,7 @@ function startStars(){
 // ============ BOOT ============
 buildSprites();
 document.querySelectorAll('img[data-spr]').forEach(im=>im.src=SPR[im.dataset.spr]);
-startStars(); renderLobby();
+startStars(); renderLobby(); renderMusicBtn();
 try{ $('nameIn').value=localStorage.getItem('sj_name')||''; }catch(e){}
 (async()=>{
   if(FIREBASE_CONFIG){ try{ NET=await FireNet(FIREBASE_CONFIG); }catch(e){ $('modeNote').style.display='block'; $('modeNote').textContent='Could not connect to Firebase ('+e.message+'). Using local test mode.'; NET=LocalNet(); } }
