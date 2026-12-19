@@ -13,7 +13,7 @@ const {chromium}=require('playwright-core');  // run from a folder where playwri
     agg.rounds=avg(e=>e.rounds); agg.comebackPct=Math.round(100*evs.filter(e=>e.bottom5&&e.bottom5.includes(e.winner)).length/M); agg.closePct=Math.round(100*sum(e=>e.close||0)/sum(e=>e.duels)); agg.dmgPerDuel=+(sum(e=>e.dmg||0)/sum(e=>e.duels)).toFixed(2); agg.minutes=avg(e=>e.secs/60); agg.firstOut=avg(e=>e.firstOut); agg.spectateRoundsPerPlayer=avg(e=>e.spectateRounds);
     agg.blowout3Pct=Math.round(100*sum(e=>e.blowout3)/sum(e=>e.duels)); agg.cappedPct=Math.round(100*sum(e=>e.capped)/sum(e=>e.duels));
     agg.leader5WinsPct=Math.round(100*evs.filter(e=>e.leader5&&e.leader5===e.winner).length/evs.filter(e=>e.leader5).length);
-    agg.byArch=by('arch'); agg.byClass=by('cls');
+    agg.byArch=by('arch'); agg.byUpg=by('upg'); agg.avgUpgradesBought=+(evs.flatMap(e=>e.bots).filter(b=>b.upg).reduce((a,b)=>a+b.nUp,0)/Math.max(1,evs.flatMap(e=>e.bots).filter(b=>b.upg).length)).toFixed(1); agg.byClass=by('cls');
     const A=evs.flatMap(e=>e.auc); agg.auction={n:A.length,avgPrice:+(A.reduce((a,x)=>a+x.price,0)/A.length).toFixed(1),avgBidders:+(A.reduce((a,x)=>a+x.bidders,0)/A.length).toFixed(1),wonByHullLeaderPct:Math.round(100*A.filter(x=>x.rankHull===0).length/A.length)};
     const bw=evs.flatMap(e=>e.bots); const lw=bw.filter(b=>b.legs>0), ln=bw.filter(b=>b.legs===0);
     agg.legendaryOwnersWinPct=Math.round(100*lw.filter(b=>b.place===1).length/lw.length); agg.noLegendaryWinPct=Math.round(100*ln.filter(b=>b.place===1).length/ln.length);

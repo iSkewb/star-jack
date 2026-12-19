@@ -8,7 +8,7 @@ const ARCH={ // human-ish archetypes: which modules they like (bias), how they s
   econ:   {like:['vault','salvage','bounty','booster','overdrive'], hand:null, saver:true},
   chaos:  {like:[], hand:null, noise:0.6},
 };
-function newBot(id,arch){ return {id,arch,cls:null,money:START_MONEY,deck:newDeck(),grid:[],hull:HULL,maxHull:HULL,alive:true,total:0,
+function newBot(id,arch){ return {id,arch,upg:Math.random()<0.5,cls:null,money:START_MONEY,deck:newDeck(),grid:[],hull:HULL,maxHull:HULL,alive:true,total:0,
   hexed:{},hexes:[],legs:0,bounties:0,bossHits:0,hexHits:0,wins:0,outRound:0,scores:[],legPaid:[]}; }
 // quick value of a grid: avg best-play total over sample hands (humans "feel" this roughly -> noise)
 function gridValue(b,grid,K=4){ let t=0; for(let k=0;k<K;k++){ const h=shuffle(b.deck.slice()).slice(0,HAND_SIZE); const s=bestPlay(h,grid,{round:b.r||1,first:k===0,last:k===K-1,played:k,discardsLeft:1,money:b.money,behind:0,preview:true}); t+=s?s.total:0; } return t/K; }
@@ -40,7 +40,15 @@ function shop(b,pool,round){
     for(const o of sc){ const worth=o.v>Math.max(40,b._gv*0.08); if(worth&&b.money-o.p>=keep&&buy(b,o.k,o.p,pool)){ pool[o.k]--; offers[offers.indexOf(o.k)]=null; buys++; bought=true; b._gv=gridValue(b,b.grid); } }
     if(!bought){ const rc=rerollCost(b.cls,rerolls+1); if(b.money-rc>=keep+8&&rerolls<2){ b.money-=rc; rerolls++; offers=rollShop(pool,R,shopSize(b.cls)).mods; } else break; }
   }
-  if(b.money>=keep+4&&R()<0.35){ b.money-=4; const c=pick(b.deck.filter(c=>c.r>=10)); if(c) c.b=(c.b||0)+PLATING; } // hull plating on a high card
+  if(b.upg){ // upgrade-loving bots use every card upgrade they can afford, sensibly
+    for(const u of rollShop(pool,R,0).ups){ const U=UPGRADES[u.k]; if(!U||b.money-U.cost<keep) continue; const P=U.picks||1; let ids=[];
+      const sample=shuffle(b.deck.slice()).slice(0,typeof PICK_SHOW==='number'?PICK_SHOW:8);
+      if(u.k==='refit'){ const cnt={}; b.deck.forEach(c=>cnt[c.s]=(cnt[c.s]||0)+1); const fav=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0]; if(u.s!==fav&&b.arch!=='flush') continue; ids=sample.filter(c=>c.s!==u.s).sort((x,y)=>x.r-y.r).slice(0,P); }
+      else if(u.k==='tuner') ids=sample.filter(c=>c.r>=9&&c.r<14).slice(0,P);
+      else if(u.k==='plating') ids=sample.slice().sort((x,y)=>y.r-x.r).slice(0,P);
+      else if(u.k==='replicator') ids=sample.slice().sort((x,y)=>y.r-x.r).slice(0,1);
+      else if(u.k==='purge'){ if(typeof MIN_DECK!=='number'||b.deck.length<=MIN_DECK) continue; ids=sample.filter(c=>c.r<=5).slice(0,Math.min(P,b.deck.length-MIN_DECK)); }
+      if(!ids.length) continue; b.money-=U.cost; b.nUp=(b.nUp||0)+1; for(const c of ids) applyUpgrade(b.deck,u,c.id,9000+(b.nid=(b.nid||0)+1)); } }
   return {buys,rerolls};
 }
 function playRound(b,ctxExtra,bounty,claimT){ // human-ish play: best play with noise + simple discard rule
@@ -120,7 +128,7 @@ function match(N,opts={}){
     if(r===5){ const o5=bots.filter(b=>b.alive).sort((a,b)=>b.hull-a.hull||b.total-a.total); ev.leader5=o5[0]&&o5[0].id; ev.bottom5=o5.slice(Math.ceil(o5.length/2)).map(b=>b.id); }
   }
   const st=bots.slice().sort((a,b)=>(b.alive-a.alive)||(b.alive?b.hull-a.hull:b.outRound-a.outRound)||b.total-a.total);
-  ev.winner=st[0].id; ev.bots=bots.map(b=>({id:b.id,arch:b.arch,cls:b.cls,place:st.indexOf(b)+1,legs:b.legs,bounties:b.bounties,hexHits:b.hexHits,outRound:b.outRound,legPaid:b.legPaid,legKeys:b.legKeys||[]}));
+  ev.winner=st[0].id; ev.bots=bots.map(b=>({id:b.id,arch:b.arch,cls:b.cls,place:st.indexOf(b)+1,legs:b.legs,bounties:b.bounties,hexHits:b.hexHits,outRound:b.outRound,legPaid:b.legPaid,legKeys:b.legKeys||[],upg:b.upg,nUp:b.nUp||0}));
   ev.spectateRounds=bots.reduce((a,b)=>a+(b.outRound?ev.rounds-b.outRound:0),0)/N;
   return ev;
 }

@@ -218,7 +218,7 @@ h3.org{color:var(--orange)!important}
 </div>
 
 <div id="clsPick" class="ovl"><div class="box"><h2>CHOOSE YOUR SHIP</h2><div class="help" style="margin-bottom:8px">Pick one class for the whole match.</div><div id="clsOpts"></div></div></div>
-<div id="pick" class="ovl"><div class="box"><h2 id="pickHead"></h2><div class="help" id="pickHelp"></div><div id="pickCards"></div><button data-act="pickx">Cancel</button></div></div>
+<div id="pick" class="ovl"><div class="box"><h2 id="pickHead"></h2><div class="help" id="pickHelp"></div><div id="pickCards"></div><div class="row"><button data-act="pickx">Cancel</button><button class="go" data-act="picka" id="pickApply">Apply</button></div></div></div>
 <div id="result" class="ovl"><div class="box"><h2 id="resHead"></h2><div id="resBody"></div><br><button class="go big" data-act="next" id="nextBtn">To the shop ▶</button></div></div>
 <div id="over" class="ovl"><div class="box"><h2 id="overHead"></h2><div id="final"></div><br>
   <div class="row" id="overBtns"><button class="go" data-act="start">New run</button><button data-act="home">Menu</button></div></div></div>
@@ -379,11 +379,14 @@ const MODS = {
 };
 const LEGS=Object.keys(MODS).filter(k=>MODS[k].rar==='L');
 const UPGRADES = {
-  refit:     {n:'Suit Refit',  cost:3, d:u=>`Turn one card into ${SUIT_NAME[u.s]}.`},
-  tuner:     {n:'Rank Tuner',  cost:3, d:()=>'Raise one card by 1 rank (K becomes A).'},
-  plating:   {n:'Hull Plating',cost:4, d:()=>`One card scores +${PLATING} Thrust forever.`},
-  replicator:{n:'Replicator',  cost:5, d:()=>'Add a copy of one card to your deck.'},
+  // picks = how many cards one purchase changes (matches are ~12 rounds, so single-card upgrades never paid off)
+  refit:     {n:'Suit Refit',  cost:3, picks:3, d:u=>`Turn up to 3 cards into ${SUIT_NAME[u.s]}.`},
+  tuner:     {n:'Rank Tuner',  cost:3, picks:2, d:()=>'Raise up to 2 cards by 1 rank (K becomes A).'},
+  plating:   {n:'Hull Plating',cost:4, picks:2, d:()=>`Up to 2 cards score +${PLATING} Thrust forever.`},
+  replicator:{n:'Replicator',  cost:4, picks:1, d:()=>'Add a copy of one card to your deck.'},
+  purge:     {n:'Deck Purge',  cost:2, picks:2, d:()=>`Remove up to 2 cards from your deck for good (deck never below ${MIN_DECK}), so your best cards show up more.`},
 };
+const MIN_DECK = 32, PICK_SHOW = 10;   // the upgrade picker shows a random 10 cards from your deck
 
 // Full score: base hand + scoring cards, then every module in grid order (row by row, left to right).
 // Returns the steps so the UI can animate them.
@@ -487,6 +490,7 @@ function applyUpgrade(deck,u,id,newId){
   const c=deck.find(x=>x.id===id); if(!c) return false;
   if(u.k==='refit') c.s=u.s; else if(u.k==='tuner') c.r=Math.min(14,c.r+1);
   else if(u.k==='plating') c.b=(c.b||0)+PLATING; else if(u.k==='replicator') deck.push({...c,id:newId});
+  else if(u.k==='purge'){ if(deck.length<=MIN_DECK) return false; deck.splice(deck.indexOf(c),1); }
   return true;
 }
 // ============ AUCTIONS (Phase 5): one legendary per round ============
@@ -1135,12 +1139,23 @@ function cellTap(i){
 function buyUp(slot){
   const u=RUN.shop.ups[slot]; if(!u) return; const U=UPGRADES[u.k];
   if(RUN.money<U.cost) return msg(`Need $${U.cost}.`);
-  RUN.pick={slot,u,cards:shuffle(RUN.deck.slice()).slice(0,HAND_SIZE).sort((a,b)=>b.r-a.r)};
+  if(u.k==='purge'&&RUN.deck.length<=MIN_DECK) return msg(`Your deck is already at the minimum (${MIN_DECK}).`);
+  RUN.pick={slot,u,sel:[],cards:shuffle(RUN.deck.slice()).slice(0,PICK_SHOW).sort((a,b)=>b.r-a.r||SUITS.indexOf(a.s)-SUITS.indexOf(b.s))};
 }
-function pickCard(id){
-  const p=RUN.pick; if(!p) return; const U=UPGRADES[p.u.k];
-  RUN.money-=U.cost; applyUpgrade(RUN.deck,p.u,id,RUN.nextId++); RUN.shop.ups[p.slot]=null; RUN.pick=null;
-  const c=RUN.deck.find(x=>x.id===id); msg(''); RUN.flash=`${U.n}: ${rankLabel(c.r)} of ${SUIT_NAME[c.s]}${p.u.k==='replicator'?' copied':''} · deck ${RUN.deck.length}`;
+const pickMax=p=>{ const U=UPGRADES[p.u.k]; return p.u.k==='purge'?Math.min(U.picks,RUN.deck.length-MIN_DECK):U.picks; };
+function pickCard(id){   // toggle a card; a 1-card upgrade applies at once
+  const p=RUN.pick; if(!p) return; const i=p.sel.indexOf(id);
+  if(i>=0) p.sel.splice(i,1); else if(p.sel.length<pickMax(p)) p.sel.push(id); else if(pickMax(p)===1) p.sel=[id];
+  if(UPGRADES[p.u.k].picks===1&&p.sel.length) applyPick(); }
+function applyPick(){
+  const p=RUN.pick; if(!p||!p.sel.length) return; const U=UPGRADES[p.u.k];
+  if(RUN.money<U.cost){ RUN.pick=null; return msg(`Need $${U.cost}.`); }
+  const lab=id=>{ const c=RUN.deck.find(x=>x.id===id); return c?`${rankLabel(c.r)}${SUIT_NAME[c.s][0]}`:''; };
+  const before=p.sel.map(lab);
+  RUN.money-=U.cost; for(const id of p.sel) applyUpgrade(RUN.deck,p.u,id,RUN.nextId++);
+  const after=p.u.k==='purge'?before:p.sel.map(lab);
+  RUN.shop.ups[p.slot]=null; RUN.pick=null; msg('');
+  RUN.flash=`${U.n}: ${after.join(', ')}${p.u.k==='replicator'?' copied':p.u.k==='purge'?' removed':''} · deck ${RUN.deck.length}`; SFX.buy();
 }
 
 // ============ ROUND (play) ============
@@ -1317,8 +1332,10 @@ function renderShop(){
   $('poolInfo').textContent=`· interest: $1 per $${countMod(RUN.grid,'vault')?VAULT_STEP:INTEREST_STEP} held, max $${INTEREST_CAP+VAULT_CAP*countMod(RUN.grid,'vault')}`;
   // upgrade picker
   if(RUN.pick){ const U=UPGRADES[RUN.pick.u.k];
-    $('pickHead').innerHTML=`${U.n} <span class="yel">$${U.cost}</span>`; $('pickHelp').textContent=U.d(RUN.pick.u)+' Pick a card from this random draw of your deck:';
-    $('pickCards').innerHTML=RUN.pick.cards.map(c=>cardHTML(c,'','','pickc')).join(''); $('pick').style.display='flex';
+    const P=RUN.pick, mx=pickMax(P);
+    $('pickHead').innerHTML=`${U.n} <span class="yel">$${U.cost}</span>`; $('pickHelp').textContent=U.d(P.u)+(mx>1?` Pick up to ${mx} from this random draw of your deck:`:' Pick a card from this random draw of your deck:');
+    $('pickCards').innerHTML=P.cards.map(c=>cardHTML(c,P.sel.includes(c.id)?'sel':'','','pickc')).join(''); $('pick').style.display='flex';
+    $('pickApply').style.display=mx>1?'':'none'; $('pickApply').disabled=!P.sel.length; $('pickApply').textContent=`Apply (${P.sel.length}/${mx}) $${U.cost}`;
   } else $('pick').style.display='none';
 }
 function renderPlay(){
@@ -1392,7 +1409,7 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
     else if(a==='lbid'){ liveBid(); return; } else if(a==='boss'){ pickBoss(+el.dataset.i); return; } else if(a==='bmbuy') buyMarket();
     else if(a==='list') listModule(); else if(a==='buyl') buyListing(el.dataset.id); else if(a==='cancl') cancelListing(el.dataset.id);
     else if(a==='lp'){ const g=RUN.grid[RUN.sel]; if(g) RUN.listPrice=Math.max(1,(RUN.listPrice||g.paid)+(+el.dataset.d)); }
-    else if(a==='pickc') pickCard(+el.dataset.id); else if(a==='pickx') RUN.pick=null;
+    else if(a==='pickc') pickCard(+el.dataset.id); else if(a==='picka') applyPick(); else if(a==='pickx') RUN.pick=null;
     else if(a==='sell') sellMod(RUN.sel); else if(a==='reroll') reroll();
     else if(a==='launchRound'){ if(!RUN.duel) return startPlay(); NET.set(rp(`players/${ME}/ready`),RUN.round); }
   } else if(RUN.phase==='play'&&G){
@@ -1482,6 +1499,7 @@ crystal:['..........','...MMMM...','..MWMMMM..','.MWMMMMPM.','..MMMMPM..','...MM
 helium:['..........','..BB....B.','.BWBB..BWB','.BBBB...B.','..BB..BB..','.....BWBB.','...B.BBBB.','..BWB.BB..','...B......'],
 up_tuner:['....YY....','...Y..Y...','..Y....Y..','....YY....','....YY....','....YY....','....YY....','..........'],
 up_plating:['.KKKKKKKK.','.KWKKKKWK.','.KKCCCCKK.','.KKCWWCKK.','.KKCCCCKK.','.KWKKKKWK.','.KKKKKKKK.','..........'],
+up_purge:['..........','.R......R.','..R....R..','...R..R...','....RR....','...R..R...','..R....R..','.R......R.'],
 up_replicator:['.WWWWW....','.WCCCW....','.WC.WWWWW.','.WCCWCCCW.','.WWWWC.CW.','....WCCCW.','....WWWWW.','..........'],
 };
 const TEMPLATES={
