@@ -78,6 +78,9 @@ header b{color:var(--yellow);font-size:12px}
 .ship{display:flex;gap:3px;margin-top:3px}.ship span{width:30px;height:30px;border:1px solid #1d6b12;display:flex;align-items:center;justify-content:center}
 .ship img.px{width:24px;height:24px}.ship.sm span{width:20px;height:20px;border:0}.ship.sm img.px{width:16px;height:16px}
 .tug{display:flex;height:12px;border:1px solid var(--muted);margin:4px 0}.tug b{background:var(--yellow);transition:width .4s}.tug i{background:var(--red);flex:1;transition:width .4s}
+.stk{font-family:var(--pixel);font-size:9px;padding:1px 4px;margin-left:4px}.stk.r{color:var(--orange)}.stk.f{color:var(--muted)}
+.stakebar{margin-top:8px;padding:8px;border:2px solid var(--yellow);animation:stakePulse 1.2s ease-in-out 3}
+@keyframes stakePulse{50%{box-shadow:0 0 12px var(--yellow)}}
 .odu{display:flex;justify-content:space-between;font-size:16px;color:var(--muted)}.odu b{color:var(--text)}
 #selBox{min-height:96px}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -619,6 +622,16 @@ function resolveDuels(round,pairs,scores,ghostFor){
     return {a,b,sa,sb,dmgA:damage(round,sa,sb),dmgB:damage(round,sb,sa),win:sa>sb?a:sb>sa?b:null};
   });
 }
+// Poker stakes, chosen before your last hand. st = {id:'raise'|'fold'}.
+// Raise: the loser of the duel takes +1 damage per raise. Fold: skip your last hand, lose, take FOLD_DMG.
+const FOLD_DMG = 1;
+function applyStakes(res,st){
+  for(const r of res){ if(r.b==null) continue; const fa=st[r.a]==='fold', fb=st[r.b]==='fold';
+    if(fa&&fb){ Object.assign(r,{win:null,dmgA:0,dmgB:0,fold:'both'}); continue; }
+    if(fa||fb){ const f=fa?r.a:r.b; Object.assign(r,{win:fa?r.b:r.a,dmgA:fa?FOLD_DMG:0,dmgB:fb?FOLD_DMG:0,fold:f}); continue; }
+    const n=(st[r.a]==='raise')+(st[r.b]==='raise'); if(!n) continue; r.raise=n;
+    if(r.dmgA) r.dmgA=Math.min(DMG_CAP+2,r.dmgA+n); if(r.dmgB) r.dmgB=Math.min(DMG_CAP+2,r.dmgB+n); }
+  return res; }
 // ==ENGINE END==
 
 
@@ -768,8 +781,13 @@ function liveOf(id){ const l=(room.live||{})[id]; return l&&l.r===RUN.round?l:nu
 function pubLive(done){ if(!RUN.duel||!G) return;
   const L=G.log[G.log.length-1]; NET.set(rp(`live/${ME}`),{r:RUN.round,s:G.score,h:G.log.length,m:G.handsMax,n:L?L.name:'',t:L?L.total:0,d:!!done}); }
 function duelRow(id,l,me){ const hm=l?l.m:HANDS;
-  return `<div class="dp"><span class="nm ${me?'yel':''}">${me?'YOU':pname(id)}</span><span class="sc">${l?fmt(l.s):'…'}</span>
+  return `<div class="dp"><span class="nm ${me?'yel':''}">${me?'YOU':pname(id)}${stakeTag(id)}</span><span class="sc">${l?fmt(l.s):'…'}</span>
     <span class="hd"><span class="dots" title="hands played">${Array.from({length:hm},(_,i)=>l&&i<l.h?'■':'□').join('')}</span>${l&&l.d?' <span class="pos">done</span>':''}${l&&l.n?` last: <b>${esc(l.n)}</b> ${fmt(l.t)}`:''}</span></div>`; }
+const stakeOf=id=>((room.stakes||{})[RUN.round]||{})[id];
+function canStake(){ const o=opponent(); return RUN.duel&&G&&!G.over&&!G.busy&&G.hands===1&&o!=null&&o!==undefined&&!stakeOf(ME)&&RUN.phase==='play'; }
+function stakeAct(a){ if(!canStake()) return; NET.set(rp(`stakes/${RUN.round}/${ME}`),a);
+  if(a==='fold'){ SFX.lose(); G.sel.clear(); endRound(); } else SFX.bid(); render(); }
+const stakeTag=id=>{ const k=stakeOf(id); return k==='raise'?' <span class="stk r">RAISED</span>':k==='fold'?' <span class="stk f">FOLDED</span>':''; };
 function renderDuel(){
   const box=$('duelBox'); if(!box) return;
   const on=RUN&&RUN.duel&&G&&['play','waiting'].includes(RUN.phase)&&room.round&&room.round.phase==='launch';
@@ -779,7 +797,12 @@ function renderDuel(){
   if(opp==null) h+=`<div class="dp"><span class="nm">GHOST</span><span class="sc">?</span><span class="hd">Copies a random rival's score at the reveal.</span></div>`;
   else { const l=liveOf(opp), a=me.s, b=l?l.s:0, tot=a+b||1;
     h+=`<div class="tug"><b style="width:${100*a/tot}%"></b><i></i></div>`+duelRow(opp,l)+
-      `<div class="help" style="font-size:15px">Their ship</div>`+shipHTML(shipOf(opp)); }
+      `<div class="help" style="font-size:15px">Their ship</div>`+shipHTML(shipOf(opp));
+    const n=(stakeOf(ME)==='raise')+(stakeOf(opp)==='raise');
+    if(n&&stakeOf(ME)!=='fold'&&stakeOf(opp)!=='fold') h+=`<div class="stk r" style="display:block;margin-top:6px">ON THE LINE: loser takes +${n} damage</div>`;
+    if(canStake()) h+=`<div class="stakebar"><div class="yel" style="font-family:var(--pixel);font-size:11px">LAST HAND</div>
+      <div class="row" style="gap:8px;margin:6px 0"><button class="go" data-act="raise">Raise +1</button><button data-act="fold">Fold</button></div>
+      <div class="help" style="font-size:15px">Raise: the loser takes +1 damage. Fold: skip your last hand, lose, take only ${FOLD_DMG}.</div></div>`; }
   const others=(room.round.pairs||[]).filter(p=>p[0]!==ME&&p[1]!==ME);
   if(others.length) h+=`<div class="help" style="margin-top:10px">Other duels</div>`+others.map(([a,b])=>{ const la=liveOf(a), lb=b==null?null:liveOf(b);
     return `<div class="odu"><span>${pname(a)} <b>${la?fmt(la.s):'…'}</b></span><span>${b==null?'Ghost':`<b>${lb?fmt(lb.s):'…'}</b> ${pname(b)}`}</span></div>`; }).join('');
@@ -807,11 +830,12 @@ function onReveal(R){
     const oppName=opp==null?`Ghost <small class="help">(copy of ${pname(mine.ghostOf)})</small>`:pname(opp);
     $('resHead').innerHTML=`ROUND ${R.n}: `+(won?'<span class="pos">VICTORY</span>':mine.win==null?'<span class="yel">DRAW</span>':'<span class="neg">DEFEAT</span>');
     html+=`<div class="vsbig"><span class="yel">${fmt(my)}</span> <span class="help">you</span><br><span class="help">vs</span><br><span class="${won?'':'neg'}">${fmt(their)}</span> <span class="help">${oppName}</span></div>`;
-    if(dmg) html+=`<div class="neg">Hull −${dmg}${their>=2*my?' <small class="help">(doubled: +1)</small>':my>=DMG_GRAZE*their?' <small class="help">(close call: −1)</small>':''} → ${me.hull} left</div>`;
+    if(mine.fold) html+=`<div class="help">${mine.fold==='both'?'Both pilots folded.':mine.fold===ME?'You folded.':pname(opp)+' folded.'}</div>`;
+    if(dmg) html+=`<div class="neg">Hull −${dmg}${mine.fold===ME?' <small class="help">(folded)</small>':mine.raise?` <small class="help">(raised: +${mine.raise})</small>`:their>=2*my?' <small class="help">(doubled: +1)</small>':my>=DMG_GRAZE*their?' <small class="help">(close call: −1)</small>':''} → ${me.hull} left</div>`;
     if(me.alive===false) html+=`<div class="neg blink" style="font-family:var(--pixel);font-size:12px;margin:6px 0">SHIP DESTROYED</div>`;
   } else $('resHead').textContent=`ROUND ${R.n}`;
   const bt=room.bounty; if(bt&&bt.n===R.n) html+=`<div style="margin-top:6px" class="yel">BOUNTY: ${BOUNTIES[bt.k].d(bt)} · ${bt.claimed?`claimed by ${bt.claimed.id===ME?'<b class="pos">YOU</b>':esc(bt.claimed.name)} (+$${bt.pay})`:'unclaimed'}</div>`;
-  html+=`<div class="help" style="margin-top:8px">All duels:</div>`+res.map(r=>`<div class="duel"><span>${pname(r.a)} <b class="${r.win===r.a?'yel':''}">${fmt(r.sa)}</b> vs ${r.b==null?'Ghost':pname(r.b)} <b class="${r.win&&r.win!==r.a?'yel':''}">${fmt(r.sb)}</b></span><span class="neg">${r.dmgA?pname(r.a)+' −'+r.dmgA:''}${r.dmgB?pname(r.b)+' −'+r.dmgB:''}</span></div>`).join('');
+  html+=`<div class="help" style="margin-top:8px">All duels:</div>`+res.map(r=>`<div class="duel"><span>${pname(r.a)} <b class="${r.win===r.a?'yel':''}">${fmt(r.sa)}</b> vs ${r.b==null?'Ghost':pname(r.b)} <b class="${r.win&&r.win!==r.a?'yel':''}">${fmt(r.sb)}</b></span><span class="neg">${r.fold?'<small class="help">fold </small>':r.raise?`<small style="color:var(--orange)">raise+${r.raise} </small>`:''}${r.dmgA?pname(r.a)+' −'+r.dmgA:''}${r.dmgB?pname(r.b)+' −'+r.dmgB:''}</span></div>`).join('');
   if(me.alive!==false&&RUN.paid!==R.n){ RUN.paid=R.n; onRoundEnd(RUN.grid,won); const my=mine?(mine.a===ME?mine.sa:mine.sb):0, th=mine?(mine.a===ME?mine.sb:mine.sa):0;
     const pay=payday(RUN.grid,RUN.money,won,G?G.log.length:0,won&&my>=2*th,RUN.cls), bt=room.bounty;
     if(bt&&bt.n===R.n&&bt.claimed&&bt.claimed.id===ME){ pay.wanted=bt.pay; pay.total+=bt.pay; }
@@ -923,7 +947,7 @@ function hostReveal(R,sc,alive){
   const prev=(room.scores||{})[R.n-1]||{};
   const ghostFor=a=>{ const others=alive.filter(x=>x!==a), from=others[Math.random()*others.length|0];
     return {from, score:prev[from]?prev[from].score:scores[from]}; };
-  const res=resolveDuels(R.n,R.pairs||[],scores,ghostFor);
+  const res=applyStakes(resolveDuels(R.n,R.pairs||[],scores,ghostFor),(room.stakes||{})[R.n]||{});
   const up={'round/phase':'reveal','round/ends':now()+REVEAL_SECS*1000,'round/results':res};
   for(const r of res){ const k=meetKey(r.a,r.b); up['met/'+k]=((room.met||{})[k]||0)+1;
     for(const [id,d] of [[r.a,r.dmgA],[r.b,r.dmgB]]){ if(id==null||!d) continue;
@@ -1272,7 +1296,7 @@ async function launch(cards){
   if(G.over) return;   // the round was closed (duel deadline) while this hand was scoring
   G.score+=st.total; G.log.push(st); G.busy=false;
   if(!RUN.bestHand||st.total>RUN.bestHand.total) RUN.bestHand={total:st.total,name:st.name,round:RUN.round};
-  pubLive(); draw(); render(); bump('score');
+  pubLive(); draw(); if(canStake()) SFX.tick(); render(); bump('score');
   if(G.hands<=0||!G.hand.some(c=>!isJunk(c))) endRound();
 }
 async function autoPlay(){ const g=G; g.auto=true; g.speed=0.35; g.sel.clear();
@@ -1461,6 +1485,7 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
   if(a==='sfx'){ SFX_ON=!SFX_ON; try{ localStorage.setItem('sj_sfx',SFX_ON?'on':'off'); }catch(e){} el.textContent=SFX_ON?'SOUND':'MUTED'; if(SFX_ON) SFX.buy(); return; }
   if(a==='ghex'){ if(RUN&&RUN.out&&room.round&&room.round.phase==='shop'&&RUN.ghostHexed!==room.round.n&&room.players[el.dataset.id]&&room.players[el.dataset.id].alive){ RUN.ghostHexed=room.round.n;
     NET.push(rp('inbox/'+el.dataset.id),{hex:{k:'junk',from:ME,fromName:myName()+' (ghost)'}}); renderStandings(); } return; }
+  if(a==='raise'||a==='fold'){ stakeAct(a); return; }
   if(a==='pace'){ if(room&&room.host===ME&&room.state==='lobby') NET.update(`starjack/rooms/${ROOM}`,{paced:!room.paced}); return; }
   if(a==='nextRound'){ if(room&&room.host===ME&&room.round&&room.round.phase==='reveal') NET.update(rp('round'),{go:true}); el.disabled=true; return; }
   if(a==='forceLaunch'){ if(room&&room.host===ME&&room.round&&room.round.phase==='shop') NET.update(rp('round'),{force:true}); return; }
