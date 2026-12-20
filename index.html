@@ -70,6 +70,15 @@ header b{color:var(--yellow);font-size:12px}
 .cell.fire{border-color:var(--white);background:#1a1a1a;transform:scale(1.08)}
 .cell.fire::after{content:attr(data-pop);position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-family:var(--pixel);font-size:9px;white-space:nowrap;color:var(--pc,var(--magenta));background:#000;padding:1px 3px;z-index:2}
 #side{width:min(100%,380px)}
+#duelBox{width:min(100%,420px);border-color:var(--red);box-shadow:4px 4px 0 #500}
+.dp{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 0}
+.dp .nm{font-family:var(--pix);font-size:15px}.dp .sc{font-family:var(--pix);font-size:20px;color:var(--yellow);text-align:right}
+.dp .hd{font-size:16px;color:var(--muted);grid-column:1/-1}.dp .hd b{color:var(--text)}
+.dots{color:var(--green);letter-spacing:2px;margin-right:6px}
+.ship{display:flex;gap:3px;margin-top:3px}.ship span{width:30px;height:30px;border:1px solid #1d6b12;display:flex;align-items:center;justify-content:center}
+.ship img.px{width:24px;height:24px}.ship.sm span{width:20px;height:20px;border:0}.ship.sm img.px{width:16px;height:16px}
+.tug{display:flex;height:12px;border:1px solid var(--muted);margin:4px 0}.tug b{background:var(--yellow);transition:width .4s}.tug i{background:var(--red);flex:1;transition:width .4s}
+.odu{display:flex;justify-content:space-between;font-size:16px;color:var(--muted)}.odu b{color:var(--text)}
 #selBox{min-height:96px}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .offer{display:flex;gap:6px;align-items:flex-start;text-align:left;padding:6px;min-height:76px;font-family:var(--term);font-size:16px;line-height:1.05}
@@ -110,7 +119,7 @@ header b{color:var(--yellow);font-size:12px}
 .hist td{font-size:19px}
 input{background:#000;color:var(--text);border:2px solid var(--line);border-radius:0;padding:6px 8px;font:20px var(--term)}
 .note{border:2px solid var(--yellow);color:var(--yellow);padding:8px;font-size:18px;margin-bottom:12px;background:#000}
-.pl{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0;border-bottom:1px dashed var(--dim);font-size:19px}
+.pl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:2px 0;border-bottom:1px dashed var(--dim);font-size:19px}
 .pl.out{opacity:.4;text-decoration:line-through}.pl .me{color:var(--yellow)}
 .mini{display:inline-flex;gap:1px;vertical-align:middle}.mini i{width:4px;height:10px;background:var(--line);display:inline-block}.mini i.gone{background:#2a0000}
 .duel{display:flex;justify-content:space-between;gap:6px;font-size:19px;padding:2px 0;border-bottom:1px dashed var(--dim)}
@@ -223,6 +232,7 @@ h3.org{color:var(--orange)!important}
       <details class="box fold" id="hexWrap" style="display:none;border-color:var(--magenta);box-shadow:4px 4px 0 #500030"><summary style="color:var(--magenta)">▶ HEXES <small>· sabotage a rival's next launch</small></summary><div id="hexBox"></div></details>
       <details class="box fold" id="dockBox" style="display:none;border-color:var(--cyan);box-shadow:4px 4px 0 #004455"><summary style="color:var(--cyan)">▶ TRADE DOCK <small id="dockN"></small></summary><div id="dock" style="margin-top:8px"></div></details>
     </div>
+    <div class="box" id="duelBox" style="display:none"></div>
   </div>
   <div id="playPane" style="display:none">
     <div id="stage">
@@ -742,6 +752,30 @@ function syncDuel(){
   applyDraft(); render(); renderWaiting(); renderClassPick();
   if(RUN.phase==='spectate') renderStandings();
 }
+// ---- live duel: each pilot publishes running score + ship while launching ----
+const shipOf=id=>{ const s=(room.players[id]||{}).ship; return s?Array.from({length:GRID},(_,i)=>s[i]||''):null; };
+const shipHTML=(ks,sm)=>ks?`<div class="ship${sm?' sm':''}">${ks.map(k=>`<span${k?` title="${esc(MODS[k].n+': '+MODS[k].d)}"`:''}>${k?px('m_'+k):''}</span>`).join('')}</div>`:'';
+function liveOf(id){ const l=(room.live||{})[id]; return l&&l.r===RUN.round?l:null; }
+function pubLive(done){ if(!RUN.duel||!G) return;
+  const L=G.log[G.log.length-1]; NET.set(rp(`live/${ME}`),{r:RUN.round,s:G.score,h:G.log.length,m:G.handsMax,n:L?L.name:'',t:L?L.total:0,d:!!done}); }
+function duelRow(id,l,me){ const hm=l?l.m:HANDS;
+  return `<div class="dp"><span class="nm ${me?'yel':''}">${me?'YOU':pname(id)}</span><span class="sc">${l?fmt(l.s):'…'}</span>
+    <span class="hd"><span class="dots" title="hands played">${Array.from({length:hm},(_,i)=>l&&i<l.h?'■':'□').join('')}</span>${l&&l.d?' <span class="pos">done</span>':''}${l&&l.n?` last: <b>${esc(l.n)}</b> ${fmt(l.t)}`:''}</span></div>`; }
+function renderDuel(){
+  const box=$('duelBox'); if(!box) return;
+  const on=RUN&&RUN.duel&&G&&['play','waiting'].includes(RUN.phase)&&room.round&&room.round.phase==='launch';
+  box.style.display=on?'block':'none'; if(!on) return;
+  const opp=opponent(), me={r:RUN.round,s:G.score,h:G.log.length,m:G.handsMax,n:(G.log[G.log.length-1]||{}).name||'',t:(G.log[G.log.length-1]||{}).total||0,d:G.over};
+  let h=`<h3 style="color:var(--red)">DUEL <small>· live</small></h3>`+duelRow(ME,me,true);
+  if(opp==null) h+=`<div class="dp"><span class="nm">GHOST</span><span class="sc">?</span><span class="hd">Copies a random rival's score at the reveal.</span></div>`;
+  else { const l=liveOf(opp), a=me.s, b=l?l.s:0, tot=a+b||1;
+    h+=`<div class="tug"><b style="width:${100*a/tot}%"></b><i></i></div>`+duelRow(opp,l)+
+      `<div class="help" style="font-size:15px">Their ship</div>`+shipHTML(shipOf(opp)); }
+  const others=(room.round.pairs||[]).filter(p=>p[0]!==ME&&p[1]!==ME);
+  if(others.length) h+=`<div class="help" style="margin-top:10px">Other duels</div>`+others.map(([a,b])=>{ const la=liveOf(a), lb=b==null?null:liveOf(b);
+    return `<div class="odu"><span>${pname(a)} <b>${la?fmt(la.s):'…'}</b></span><span>${b==null?'Ghost':`<b>${lb?fmt(lb.s):'…'}</b> ${pname(b)}`}</span></div>`; }).join('');
+  box.innerHTML=h;
+}
 function returnModules(){ for(const g of RUN.grid) if(g) NET.tx(rp('pool/'+g.k),c=>(c||0)+1); RUN.grid=RUN.grid.map(()=>null); dropPending();
   for(const x of RUN.incoming||[]) NET.tx(rp('pool/'+x.k),c=>(c||0)+1); RUN.incoming=[];
   for(const [id,o] of Object.entries(room.dock||{})) if(o.from===ME&&o.status==='open')
@@ -795,7 +829,7 @@ function renderPilots(){
   if(!RUN.duel||['play','result','waiting','reveal'].includes(RUN.phase)){ $('pilotsBox').style.display='none'; return; }
   $('pilotsBox').style.display='block'; const R=room.round||{}, last=(room.scores||{})[R.n-1]||{};
   $('pilots').innerHTML=standings().map(p=>`<div class="pl ${p.alive?'':'out'}"><span class="${p.id===ME?'me':''}">${esc(p.name)}${p.cls?` <small class="help">${CLASSES[p.cls].n}</small>`:''}${R.phase==='shop'&&p.alive&&p.ready===R.n?' <span class="pos">✓</span>':''}</span>
-    <span>${mini(p.hull,p.maxHull)} <b>${p.hull}</b>${last[p.id]?` <small class="help">· ${fmt(last[p.id].score)}</small>`:''}</span></div>`).join('');
+    <span>${mini(p.hull,p.maxHull)} <b>${p.hull}</b>${last[p.id]?` <small class="help">· ${fmt(last[p.id].score)}</small>`:''}</span>${p.id!==ME&&p.alive?`<span style="flex-basis:100%">${shipHTML(shipOf(p.id),true)}</span>`:''}</div>`).join('');
 }
 function renderStandings(){
   const final=room.state==='over', st=standings(), place=st.findIndex(p=>p.id===ME)+1;
@@ -1202,7 +1236,9 @@ function startPlay(){
      handSize:handSizeFor(RUN.grid,RUN.cls)-(bk&&bk.k==='small'?1:0),
      played:[], busy:false, auto:false, over:false, sortBy:(G&&G.sortBy)||RUN.sortBy||'rank', timeLeft:PLAY_SECS*(RUN.duel?T_SCALE:1), speed:1, log:[]};
   for(let i=0;i<nJunk;i++) G.deck.splice(Math.random()*(G.deck.length+1)|0,0,{id:-1-i,r:0,s:'junk',b:0});
-  ['pick','result'].forEach(o=>$(o).style.display='none'); draw(); render();
+  ['pick','result'].forEach(o=>$(o).style.display='none'); draw();
+  if(RUN.duel){ NET.set(rp(`players/${ME}/ship`),RUN.grid.map(g=>g?g.k:'')); pubLive(); }
+  render();
 }
 function draw(){ while(G.hand.length<G.handSize&&G.deck.length) G.hand.push(G.deck.pop()); sortHand(); }
 function sortHand(){ const si=c=>SUITS.indexOf(c.s);
@@ -1227,7 +1263,7 @@ async function launch(cards){
   if(G.over) return;   // the round was closed (duel deadline) while this hand was scoring
   G.score+=st.total; G.log.push(st); G.busy=false;
   if(!RUN.bestHand||st.total>RUN.bestHand.total) RUN.bestHand={total:st.total,name:st.name,round:RUN.round};
-  draw(); render(); bump('score');
+  pubLive(); draw(); render(); bump('score');
   if(G.hands<=0||!G.hand.some(c=>!isJunk(c))) endRound();
 }
 async function autoPlay(){ const g=G; g.auto=true; g.speed=0.35; g.sel.clear();
@@ -1239,7 +1275,7 @@ async function claimBounty(st){ const b=myBounty(); if(!b||b.claimed||!BOUNTIES[
   if(res.committed) RUN.flash=`Bounty claimed! +$${b.pay} at the reveal.`; }
 function endRound(){
   if(RUN.duel){ G.over=true; const R=room.round; if(!R||R.n!==RUN.round||R.phase!=='launch') return;
-    RUN.phase='waiting'; NET.set(rp(`scores/${RUN.round}/${ME}`),{score:G.score,hands:G.log.length}); render(); return renderWaiting(); }
+    RUN.phase='waiting'; NET.set(rp(`scores/${RUN.round}/${ME}`),{score:G.score,hands:G.log.length}); pubLive(true); render(); return renderWaiting(); }
   G.over=true; const target=targetFor(RUN.round), won=G.score>=target, dmg=damage(RUN.round,G.score,target);
   RUN.hull=Math.max(0,RUN.hull-dmg);
   onRoundEnd(RUN.grid,won);
@@ -1307,7 +1343,7 @@ function render(){
   const play=['play','result','waiting','reveal'].includes(RUN.phase);
   $('run').classList.toggle('playing',play);
   $('shopPane').style.display=play?'none':'block'; $('playPane').style.display=play?'block':'none'; $('selBox').style.display=play?'none':'block';
-  $('side').style.display=play?'none':'block';
+  $('side').style.display=play?'none':'block'; renderDuel();
   // header
   const target=targetFor(RUN.round);
   $('rnd').textContent=RUN.duel?String(RUN.round):`${RUN.round}/${ROUNDS}`; $('hullN').textContent=RUN.hull;
