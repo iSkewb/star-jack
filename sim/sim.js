@@ -54,7 +54,7 @@ function shop(b,pool,round){
 }
 function playRound(b,ctxExtra,bounty,claimT){ // human-ish play: best play with noise + simple discard rule
   const hx=b.hexes.filter(h=>h.n===ctxExtra.round), bk=ctxExtra.boss;
-  const nH=HANDS-(bk&&bk.k==='onehand'?1:0); let discards=hx.some(h=>h.k==='lock')?0:Math.max(0,discardsFor(b.grid,b.cls)-(bk&&bk.k==='nodisc'?2:0));
+  const nH=handsFor()-(bk&&bk.k==='onehand'?1:0); let discards=hx.some(h=>h.k==='lock')?0:Math.max(0,discardsFor(b.grid,b.cls)-(bk&&bk.k==='nodisc'?2:0));
   const deck=shuffle(b.deck.map(c=>({...c}))); for(let i=0;i<JUNK_N*hx.filter(h=>h.k==='junk').length;i++) deck.splice(R()*deck.length|0,0,{id:-1-i,r:0,s:'junk',b:0});
   const hs=handSizeFor(b.grid,b.cls)-(bk&&bk.k==='small'?1:0); let hand=[], score=0, log=[], prev=null, disc=0;
   const draw=()=>{ while(hand.length<hs&&deck.length) hand.push(deck.pop()); };
@@ -77,8 +77,9 @@ function playRound(b,ctxExtra,bounty,claimT){ // human-ish play: best play with 
 }
 function match(N,opts={}){
   const archs=Object.keys(ARCH), bots=Array.from({length:N},(_,i)=>newBot('p'+i,opts.arch?opts.arch[i%opts.arch.length]:pick(archs)));
+  SECTOR=opts.sector?{k:opts.sector,s:SUITS[Math.random()*4|0]}:opts.noSector?null:rollSector(); if(SECTOR&&!SECTORS[SECTOR.k].suit) SECTOR.s=null;
   const pool=newPool(); let met={}, prevScores={}, last={}; const ev={rounds:0,duels:0,blowout3:0,capped:0,ghost:0,auc:[],bounty:[],boss:[],hexTargets:[],firstOut:0,leader5:null,pileOn:0,secs:0,scoreByRound:{},cutoffs:0,legWinners:[]};
-  for(const b of bots){ const ch=classChoices(); b.cls=opts.cls||pick(ch); b.grid=Array(slotsFor(b.cls)).fill(null); const d=CLASSES[b.cls].hull||0; b.hull+=d; b.maxHull+=d; }
+  for(const b of bots){ const ch=classChoices(); b.cls=opts.cls||pick(ch); b.grid=Array(slotsFor(b.cls)).fill(null); b.deck=newDeck(opts.noDeck?null:b.cls); const d=CLASSES[b.cls].hull||0; b.hull+=d; b.maxHull+=d; }
   for(let r=1;r<=MAX_DUEL_ROUNDS;r++){
     const al=bots.filter(b=>b.alive); if(al.length<=1) break; ev.rounds=r;
     const tot=b=>b.total;
@@ -129,7 +130,7 @@ function match(N,opts={}){
     if(r===5){ const o5=bots.filter(b=>b.alive).sort((a,b)=>b.hull-a.hull||b.total-a.total); ev.leader5=o5[0]&&o5[0].id; ev.bottom5=o5.slice(Math.ceil(o5.length/2)).map(b=>b.id); }
   }
   const st=bots.slice().sort((a,b)=>(b.alive-a.alive)||(b.alive?b.hull-a.hull:b.outRound-a.outRound)||b.total-a.total);
-  ev.winner=st[0].id; ev.bots=bots.map(b=>({id:b.id,arch:b.arch,cls:b.cls,place:st.indexOf(b)+1,legs:b.legs,bounties:b.bounties,hexHits:b.hexHits,outRound:b.outRound,legPaid:b.legPaid,legKeys:b.legKeys||[],owned:Object.keys(b.owned||{}),fin:b.grid.filter(Boolean).map(g=>g.k),upg:b.upg,nUp:b.nUp||0}));
+  ev.sector=SECTOR?SECTOR.k:'none'; ev.winner=st[0].id; ev.bots=bots.map(b=>({id:b.id,arch:b.arch,cls:b.cls,place:st.indexOf(b)+1,legs:b.legs,bounties:b.bounties,hexHits:b.hexHits,outRound:b.outRound,legPaid:b.legPaid,legKeys:b.legKeys||[],owned:Object.keys(b.owned||{}),fin:b.grid.filter(Boolean).map(g=>g.k),upg:b.upg,nUp:b.nUp||0}));
   ev.spectateRounds=bots.reduce((a,b)=>a+(b.outRound?ev.rounds-b.outRound:0),0)/N;
   return ev;
 }
