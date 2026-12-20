@@ -71,6 +71,8 @@ header b{color:var(--yellow);font-size:12px}
 .cell.fire::after{content:attr(data-pop);position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-family:var(--pixel);font-size:9px;white-space:nowrap;color:var(--pc,var(--magenta));background:#000;padding:1px 3px;z-index:2}
 #side{width:min(100%,380px)}
 #duelBox{width:min(100%,420px);border-color:var(--red);box-shadow:4px 4px 0 #500}
+#duelBox .dgrid{display:grid;grid-template-columns:1fr;gap:0 18px}
+@media(min-width:1100px){#duelBox{width:min(100%,700px)}#duelBox .dgrid{grid-template-columns:1fr 1fr}#duelBox .dgrid>div:last-child{padding-top:30px}}
 .dp{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 0}
 .dp .nm{font-family:var(--pix);font-size:15px}.dp .sc{font-family:var(--pix);font-size:20px;color:var(--yellow);text-align:right}
 .dp .hd{font-size:16px;color:var(--muted);grid-column:1/-1}.dp .hd b{color:var(--text)}
@@ -79,7 +81,8 @@ header b{color:var(--yellow);font-size:12px}
 .ship img.px{width:24px;height:24px}.ship.sm span{width:20px;height:20px;border:0}.ship.sm img.px{width:16px;height:16px}
 .tug{display:flex;height:12px;border:1px solid var(--muted);margin:4px 0}.tug b{background:var(--yellow);transition:width .4s}.tug i{background:var(--red);flex:1;transition:width .4s}
 .stk{font-family:var(--pixel);font-size:9px;padding:1px 4px;margin-left:4px}.stk.r{color:var(--orange)}.stk.f{color:var(--muted)}
-.stakebar{margin-top:8px;padding:8px;border:2px solid var(--yellow);animation:stakePulse 1.2s ease-in-out 3}
+body::after{content:"";display:block;height:44px}
+.stakebar{margin-top:6px;padding:6px 8px;border:2px solid var(--yellow);animation:stakePulse 1.2s ease-in-out 3}
 @keyframes stakePulse{50%{box-shadow:0 0 12px var(--yellow)}}
 .secban{border:2px solid var(--cyan);padding:8px 10px;margin-bottom:12px;font-size:18px;color:var(--text);text-align:center}.secban span{font-family:var(--pixel);font-size:10px;color:var(--cyan)}.secban b{font-family:var(--pixel);font-size:14px;color:var(--cyan)}
 .odu{display:flex;justify-content:space-between;font-size:16px;color:var(--muted)}.odu b{color:var(--text)}
@@ -266,6 +269,11 @@ h3.org{color:var(--orange)!important}
   <div class="row" id="overBtns"><button class="go" data-act="start">New run</button><button data-act="home">Menu</button></div></div></div>
 
 <script>
+// Skip innerHTML writes that would not change anything. Room updates re-render often; rebuilding an identical
+// button between mouse-down and mouse-up swallows the click, so unchanged markup is left alone.
+(()=>{ const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,get:d.get,set(v){ v=String(v);
+    if(this.__h===v&&d.get.call(this)===this.__ho) return; this.__h=v; d.set.call(this,v); this.__ho=d.get.call(this); }}); })();
 // ============ CONFIG ============
 // Paste your Firebase web config here (same setup as Overclock). Leave null for local test mode (multiple tabs, one browser).
 const FIREBASE_CONFIG = {
@@ -827,19 +835,20 @@ function renderDuel(){
   const on=RUN&&RUN.duel&&G&&['play','waiting'].includes(RUN.phase)&&room.round&&room.round.phase==='launch';
   box.style.display=on?'block':'none'; if(!on) return;
   const opp=opponent(), me={r:RUN.round,s:G.score,h:G.log.length,m:G.handsMax,n:(G.log[G.log.length-1]||{}).name||'',t:(G.log[G.log.length-1]||{}).total||0,d:G.over};
-  let h=`<h3 style="color:var(--red)">DUEL <small>· live</small></h3>`+duelRow(ME,me,true);
+  let h=`<h3 style="color:var(--red)">DUEL <small>· live</small></h3>`+duelRow(ME,me,true), r2='';
   if(opp==null) h+=`<div class="dp"><span class="nm">GHOST</span><span class="sc">?</span><span class="hd">Copies a random rival's score at the reveal.</span></div>`;
   else { const l=liveOf(opp), a=me.s, b=l?l.s:0, tot=a+b||1;
-    h+=`<div class="tug"><b style="width:${100*a/tot}%"></b><i></i></div>`+duelRow(opp,l)+
-      `<div class="help" style="font-size:15px">Their ship</div>`+shipHTML(shipOf(opp));
+    h+=`<div class="tug"><b style="width:${100*a/tot}%"></b><i></i></div>`+duelRow(opp,l);
+    r2+=`<div class="help" style="font-size:15px">Their ship</div>`+shipHTML(shipOf(opp));
     const n=(stakeOf(ME)==='raise')+(stakeOf(opp)==='raise');
-    if(n&&stakeOf(ME)!=='fold'&&stakeOf(opp)!=='fold') h+=`<div class="stk r" style="display:block;margin-top:6px">ON THE LINE: loser takes +${n} damage</div>`;
-    if(canStake()) h+=`<div class="stakebar"><div class="yel" style="font-family:var(--pixel);font-size:11px">LAST HAND</div>
-      <div class="row" style="gap:8px;margin:6px 0"><button class="go" data-act="raise">Raise +1</button><button data-act="fold">Fold</button></div>
-      <div class="help" style="font-size:15px">Raise: the loser takes +1 damage. Fold: skip your last hand, lose, take only ${FOLD_DMG}.</div></div>`; }
+    if(n&&stakeOf(ME)!=='fold'&&stakeOf(opp)!=='fold') r2+=`<div class="stk r" style="display:block;margin-top:6px">ON THE LINE: loser takes +${n} damage</div>`;
+    if(canStake()){ const tip=`Raise: the loser takes +1 damage. Fold: skip your last hand, lose, take only ${FOLD_DMG}.`;
+      r2+=`<div class="stakebar" title="${tip}"><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap"><span class="yel" style="font-family:var(--pixel);font-size:11px;white-space:nowrap">LAST HAND</span><button class="go" data-act="raise">Raise +1</button><button data-act="fold">Fold</button></div>
+      <div class="help" style="font-size:14px;margin-top:4px">Raise = loser +1 damage · Fold = lose, take ${FOLD_DMG}</div></div>`; } }
   const others=(room.round.pairs||[]).filter(p=>p[0]!==ME&&p[1]!==ME);
-  if(others.length) h+=`<div class="help" style="margin-top:10px">Other duels</div>`+others.map(([a,b])=>{ const la=liveOf(a), lb=b==null?null:liveOf(b);
+  if(others.length) r2+=`<div class="help" style="margin-top:8px">Other duels</div>`+others.map(([a,b])=>{ const la=liveOf(a), lb=b==null?null:liveOf(b);
     return `<div class="odu"><span>${pname(a)} <b>${la?fmt(la.s):'…'}</b></span><span>${b==null?'Ghost':`<b>${lb?fmt(lb.s):'…'}</b> ${pname(b)}`}</span></div>`; }).join('');
+  h=`<div class="dgrid"><div>${h}</div><div>${r2}</div></div>`;
   box.innerHTML=h;
 }
 function returnModules(){ for(const g of RUN.grid) if(g) NET.tx(rp('pool/'+g.k),c=>(c||0)+1); RUN.grid=RUN.grid.map(()=>null); dropPending();
@@ -898,21 +907,23 @@ function renderPilots(){
   $('pilots').innerHTML=standings().map(p=>`<div class="pl ${p.alive?'':'out'}"><span class="${p.id===ME?'me':''}">${esc(p.name)}${p.cls?` <small class="help">${CLASSES[p.cls].n}</small>`:''}${R.phase==='shop'&&p.alive&&p.ready===R.n?' <span class="pos">✓</span>':''}</span>
     <span>${mini(p.hull,p.maxHull)} <b>${p.hull}</b>${last[p.id]?` <small class="help">· ${fmt(last[p.id].score)}</small>`:''}</span>${p.id!==ME&&p.alive?`<span style="flex-basis:100%">${shipHTML(shipOf(p.id),true)}</span>`:''}</div>`).join('');
 }
-function renderStandings(){
+function renderStandings(){ // build off-screen, then only touch the DOM when something changed, so a click is never lost to a re-render
+  const OH=document.createElement('div'), OF=document.createElement('div'), OB=document.createElement('div');
   const final=room.state==='over', st=standings(), place=st.findIndex(p=>p.id===ME)+1;
-  $('overHead').innerHTML=final?(place===1?'<span class="pos">VICTORY!</span><br><span class="help" style="font-family:var(--term);font-size:20px">Last ship flying</span>':`<span class="yel">MATCH OVER</span><br><span class="help" style="font-family:var(--term);font-size:20px">You placed ${place} of ${st.length}</span>`)
+  OH.innerHTML=final?(place===1?'<span class="pos">VICTORY!</span><br><span class="help" style="font-family:var(--term);font-size:20px">Last ship flying</span>':`<span class="yel">MATCH OVER</span><br><span class="help" style="font-family:var(--term);font-size:20px">You placed ${place} of ${st.length}</span>`)
     :'<span class="neg">ELIMINATED</span><br><span class="help" style="font-family:var(--term);font-size:20px">Watching the rest of the match…</span>';
   const R=room.round||{};
-  $('final').innerHTML=`<table class="hist">${st.map((p,i)=>`<tr class="${p.id===ME?'yel':''}"><td>${i+1}. ${esc(p.name)}</td><td class="r">${p.alive?`hull ${p.hull}`:`<span class="neg">out R${p.outRound}</span>`}</td><td class="r help">${fmt(p.total)}</td></tr>`).join('')}</table>
-    <div class="help" style="margin-top:6px">${final?`${R.n||0} rounds played.`:`Round ${R.n} · ${R.phase}`} Right column: total score.</div>`;
+  OF.innerHTML=`<table class="hist">${st.map((p,i)=>`<tr class="${p.id===ME?'yel':''}"><td>${i+1}. ${esc(p.name)}</td><td class="r">${p.alive?`hull ${p.hull}`:`<span class="neg">out R${p.outRound}</span>`}</td><td class="r help">${fmt(p.total)}</td></tr>`).join('')}</table>
+    <div class="help" style="margin-top:6px">${final?`${R.n||0} rounds played.`:`Round ${R.n} · ${R.phase}.`} Right column: total score.</div>`;
   if(final){ const S=p=>p.stats||{}, top=(f)=>st.slice().sort((a,b)=>f(b)-f(a))[0];
     const big=top(p=>S(p).best||0), hx=top(p=>S(p).hexCast||0), bh=top(p=>S(p).bounties||0);
-    $('final').innerHTML+=`<table class="hist" style="margin-top:10px;font-size:17px"><tr class="help"><td>Pilot</td><td class="r">Wins</td><td class="r">Best hand</td><td class="r">Bnty</td><td class="r">Hex</td></tr>`+
+    OF.innerHTML+=`<table class="hist" style="margin-top:10px;font-size:17px"><tr class="help"><td>Pilot</td><td class="r">Wins</td><td class="r">Best hand</td><td class="r">Bnty</td><td class="r">Hex</td></tr>`+
       st.map(p=>`<tr><td>${esc(p.name)}${S(p).leg?`<br><small style="color:var(--orange)">${esc(S(p).leg)}</small>`:''}</td><td class="r">${S(p).wins||0}</td><td class="r yel">${fmt(S(p).best||0)}</td><td class="r">${S(p).bounties||0}</td><td class="r">${S(p).hexCast||0}/${S(p).hexTaken||0}</td></tr>`).join('')+`</table>
       <div class="help" style="margin-top:6px">${S(big).best?`Biggest hand: <b class="yel">${esc(big.name)}</b> (${fmt(S(big).best)}, ${esc(S(big).bestName)}). `:''}${S(hx).hexCast?`Most hexes cast: <b class="mg">${esc(hx.name)}</b>. `:''}${S(bh).bounties?`Bounty hunter: <b class="yel">${esc(bh.name)}</b>.`:''} Hex = cast/taken.</div>`; }
   const ghostOK=!final&&RUN&&RUN.out&&R.phase==='shop'&&RUN.ghostHexed!==R.n;
-  if(ghostOK) $('final').innerHTML+=`<div class="note" style="margin-top:10px;border-color:var(--magenta);color:var(--magenta)">GHOST HEX · once per round, free: drop ${JUNK_N} debris cards into a pilot's deck<div class="row" style="margin-top:6px">${aliveIds().map(id=>`<button data-act="ghex" data-id="${id}">${pname(id)}</button>`).join('')}</div></div>`;
-  $('overBtns').innerHTML=`<button data-act="home">Leave</button>`+(!final&&R.phase==='reveal'?nextRoundBtn().replace('<br>',''):'');
+  if(ghostOK) OF.innerHTML+=`<div class="note" style="margin-top:10px;border-color:var(--magenta);color:var(--magenta)">GHOST HEX · once per round, free: drop ${JUNK_N} debris cards into a pilot's deck<div class="row" style="margin-top:6px">${aliveIds().map(id=>`<button data-act="ghex" data-id="${id}">${pname(id)}</button>`).join('')}</div></div>`;
+  OB.innerHTML=`<button data-act="home">Leave</button>`+(!final&&R.phase==='reveal'?nextRoundBtn().replace('<br>',''):'')+(!final&&R.phase==='shop'&&room.host===ME?`<button data-act="forceLaunch" title="Start the launch even if not everyone is ready">Force launch</button>`:'');
+  for(const [id,d] of [['overHead',OH],['final',OF],['overBtns',OB]]) if($(id).innerHTML!==d.innerHTML) $(id).innerHTML=d.innerHTML;
   $('result').style.display='none'; $('over').style.display='flex';
 }
 
