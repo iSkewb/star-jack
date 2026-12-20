@@ -351,15 +351,15 @@ const MODS = {
   booster:  {n:'Booster Rocket', tag:'+4 OC', ty:'engine', rar:'c', cost:4, d:'+4 Overclock.', fx:()=>({o:4})},
   burn:     {n:'Burn Chamber', tag:'+16 OC · Trio',   ty:'engine', rar:'c', cost:5, d:'+16 Overclock if the hand contains Three of a Kind.', fx:st=>has(st,'trio')?{o:16}:null},
   finalburn:{n:'Final Burn', tag:'+20 OC · last hand',     ty:'engine', rar:'u', cost:6, d:'+20 Overclock on your last hand of the round.', fx:st=>st.ctx.last?{o:20}:null},
-  overdrive:{n:'Overdrive Core', tag:'×2 OC', ty:'engine', rar:'r', cost:10, d:'×2 Overclock.', fx:()=>({x:2})},
+  overdrive:{n:'Overdrive Core', tag:'×1.75 OC', ty:'engine', rar:'r', cost:10, d:'×1.75 Overclock.', fx:()=>({x:1.75})},
   grudge:   {n:'Grudge Engine', tag:'+3 OC per duel lost',  ty:'engine', rar:'u', cost:5, grows:1, d:'Gains +3 Overclock every round you lose your duel (solo: miss the target), up to +18.',
              fx:(st,i,g)=>g.v?{o:g.v}:null},
   underdog: {n:'Underdog Thruster', tag:'+2 OC per hull behind',ty:'engine',rar:'c', cost:4, d:'+2 Overclock for each hull point you are behind the healthiest pilot, up to +16 (solo: below full hull).',
              fx:st=>st.ctx.behind>0?{o:Math.min(16,2*st.ctx.behind)}:null},
   supernova:{n:'Supernova Core', tag:'×1.1 OC, +0.1 a round', ty:'engine', rar:'r', cost:9, d:'×1.1 Overclock in round 2, growing by ×0.1 each round, up to ×1.6.',
              fx:st=>(st.ctx.round||1)>1?{x:Math.min(1.6,Math.round((1+0.1*((st.ctx.round||1)-1))*100)/100)}:null},
-  dice:     {n:'Wormhole Dice', tag:'×1–3 OC, random',  ty:'engine', rar:'u', cost:6, rand:1, d:'×1 to ×3 Overclock, rolled fresh every hand.',
-             fx:st=>({x:st.ctx.preview?2:Math.round((1+2*(st.ctx.rng||Math.random)())*10)/10})},
+  dice:     {n:'Wormhole Dice', tag:'×1–2.5 OC, random',  ty:'engine', rar:'u', cost:6, rand:1, d:'×1 to ×2.5 Overclock, rolled fresh every hand.',
+             fx:st=>({x:st.ctx.preview?1.75:Math.round((1+1.5*(st.ctx.rng||Math.random)())*10)/10})},
   squadron: {n:'Squadron Link', tag:'×1.3 OC per Engine next to it',  ty:'engine', rar:'u', cost:7, adj:1, d:'×Overclock based on adjacent Engine modules: ×1.3 with one, ×1.6 with two, ×1.9 with three.',
              fx:(st,i)=>{ const n=adjType(st.grid,i,'engine'); return n?{x:Math.round((1+0.3*n)*10)/10}:null; }},
   // Fuel
@@ -372,22 +372,22 @@ const MODS = {
              fx:(st,i)=>{ const n=adjType(st.grid,i,'fuel'); return n?{o:8*n}:null; }},
   // Sensor
   crystal:  {n:'Crystal Lens', tag:'+5 OC per Crystal',   ty:'sensor', rar:'c', cost:5, d:'+5 Overclock for each scoring Crystal card.', fx:suitMod('crystal')},
-  nav:      {n:'Nav Computer', tag:'+20 OC · Straight',   ty:'sensor', rar:'c', cost:5, d:'+20 Overclock if the hand contains a Straight.', fx:st=>has(st,'straight')?{o:20}:null},
-  beacon:   {n:'Convoy Beacon', tag:'+18 OC · Flush',  ty:'sensor', rar:'c', cost:5, d:'+18 Overclock if the hand contains a Flush.', fx:st=>has(st,'flush')?{o:18}:null},
+  nav:      {n:'Nav Computer', tag:'+30 OC · Straight',   ty:'sensor', rar:'c', cost:5, d:'+30 Overclock if the hand contains a Straight.', fx:st=>has(st,'straight')?{o:30}:null},
+  beacon:   {n:'Convoy Beacon', tag:'+26 OC · Flush',  ty:'sensor', rar:'c', cost:5, d:'+26 Overclock if the hand contains a Flush.', fx:st=>has(st,'flush')?{o:26}:null},
   warp:     {n:'Warp Coil', tag:'×2.5 OC · 3 cards or fewer',      ty:'sensor', rar:'r', cost:9, d:'×2.5 Overclock if you played 3 or fewer cards.', fx:st=>st.cards.length<=3?{x:2.5}:null},
   oddorbit: {n:'Odd Orbit', tag:'+20 TH per A 3 5 7 9',      ty:'sensor', rar:'c', cost:4, d:'+20 Thrust for each scoring A, 3, 5, 7 or 9.', fx:st=>{ const n=st.scoring.filter(c=>ODD(c.r)).length; return n?{t:20*n}:null; }},
   hyper:    {n:'Hyperspace Jump', tag:'cards count twice · 1st hand',ty:'sensor', rar:'u', cost:6, d:'Your first hand each round: scoring cards add their Thrust a second time.',
              fx:st=>st.ctx.first?{t:st.scoring.reduce((a,c)=>a+rankValue(c.r)+(c.b||0),0)}:null},
   mirror:   {n:'Mirror Array', tag:'copies the module to its right',   ty:'sensor', rar:'r', cost:8, mirror:1, d:'Copies the module to its right.'},
-  relay:    {n:'Signal Relay', tag:'fires its neighbours again',   ty:'sensor', rar:'r', cost:9, adj:1, relay:1, d:'Fires each adjacent module a second time.'},
+  relay:    {n:'Signal Relay', tag:'neighbours fire again at half power',   ty:'sensor', rar:'r', cost:9, adj:1, relay:1, d:'Fires each adjacent module a second time at half strength (+20 becomes +10, ×2 becomes ×1.5).'},
   // Cargo
   clamp:    {n:'Docking Clamp', tag:'+10 OC · Pair',  ty:'cargo', rar:'c', cost:4, d:'+10 Overclock if the hand contains a Pair.', fx:st=>has(st,'pair')?{o:10}:null},
   hangar:   {n:'Twin Hangar', tag:'+16 OC · Two Pair',    ty:'cargo', rar:'c', cost:5, d:'+16 Overclock if the hand contains Two Pair.', fx:st=>has(st,'twopair')?{o:16}:null},
   drone:    {n:'Salvage Drone', tag:'+1 TH per discard, grows',  ty:'cargo', rar:'c', cost:5, grows:1, d:'Gains +1 Thrust for every card you discard, up to +60. Keeps it all match.',
              fx:(st,i,g)=>g.v?{t:g.v}:null},
   crew:     {n:'Bridge Crew', tag:'+7 OC per J Q K',    ty:'cargo', rar:'c', cost:5, d:'+7 Overclock for each scoring J, Q or K.', fx:st=>{ const n=st.scoring.filter(c=>FACE(c.r)).length; return n?{o:7*n}:null; }},
-  tractor:  {n:'Tractor Beam', tag:'+1 discard',   ty:'cargo', rar:'u', cost:8, util:1, d:'+1 discard every round.'},
-  expander: {n:'Cargo Expander', tag:'+1 hand size', ty:'cargo', rar:'u', cost:6, util:1, d:'+1 hand size: draw up to 9 cards.'},
+  tractor:  {n:'Tractor Beam', tag:'+1 discard',   ty:'cargo', rar:'u', cost:6, util:1, d:'+1 discard every round.'},
+  expander: {n:'Cargo Expander', tag:'+1 hand size', ty:'cargo', rar:'u', cost:5, util:1, d:'+1 hand size: draw up to 9 cards.'},
   bounty:   {n:'Bounty Hunter', tag:'+$3 when you win',  ty:'cargo', rar:'c', cost:4, econ:1, d:`Payday: +$${BOUNTY} when you win your duel, +$${2*BOUNTY} if you win by double (solo: clear / double the target).`},
   manifold: {n:'Cargo Manifold', tag:'+20 TH per Cargo next to it', ty:'cargo', rar:'u', cost:6, adj:1, d:'+20 Thrust for each adjacent Cargo module.',
              fx:(st,i)=>{ const n=adjType(st.grid,i,'cargo'); return n?{t:20*n}:null; }},
@@ -447,6 +447,7 @@ function fire(st,i,again){
     if(t&&t.fx&&!t.mirror&&!t.relay) r=t.fx(st,j,st.grid[j]); if(r) r={...r,copy:j}; }
   else if(m.fx) r=m.fx(st,i,st.grid[i]);
   if(!r) return;
+  if(again) r={...r,...(r.t?{t:Math.round(r.t/2)}:{}),...(r.o?{o:Math.round(r.o/2)}:{}),...(r.x?{x:+(1+(r.x-1)/2).toFixed(2)}:{})};   // Signal Relay echo = half strength
   if(r.t) st.T+=r.t; if(r.o) st.O+=r.o; if(r.x) st.O*=r.x;
   st.steps.push({cell:i,...r,again});
 }

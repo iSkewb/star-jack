@@ -13,3 +13,5 @@ Bot archetypes: flush, pairs, mult (multiplier stacking), econ (hoards for inter
 Feel metrics: blowout3Pct (duels won by 3x+), leader5WinsPct (snowball), spectateRoundsPerPlayer (downtime after elimination), pileOnRoundsPct (leader hit by boss + 2 hexes), bounty claim rates, legendary win rates.
 
 Result 2026-12-19 (2,400 matches): standings-based (swiss) pairing cut 3x blowouts by only 1-3 points vs random pairing, with no change to snowball; not adopted.
+
+Result 2026-12-20 (800 matches, 5p, `modFinalWinPct` = win rate of bots holding the module at the end; fair 20%): Signal Relay 44% -> ~31% (echo now half strength), Overdrive 40% -> ~34% (x2 -> x1.75), Wormhole Dice 32% -> 29% (x1-3 -> x1-2.5). Also Nav +20 -> +30, Convoy Beacon +18 -> +26, Tractor Beam $8 -> $6, Cargo Expander $6 -> $5. Run to run noise is about +-5 points per module. Env: SJ_URL (page folder URL) and SJ_SIM (path to sim.js) override run.js defaults.

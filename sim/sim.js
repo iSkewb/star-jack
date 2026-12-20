@@ -29,6 +29,7 @@ function buy(b,k,price,pool){ const free=b.grid.indexOf(null);
   if(free<0){ // scrap weakest-looking module (lowest paid)
     let wi=-1, wp=1e9; b.grid.forEach((g,i)=>{ if(g&&g.paid<wp&&MODS[g.k].rar!=='L'){ wp=g.paid; wi=i; } }); if(wi<0) return false;
     b.money+=scrapValue(b.grid[wi],b.cls); pool[b.grid[wi].k]++; b.grid[wi]=null; }
+  (b.owned=b.owned||{})[k]=1;
   b.money-=price; b.grid[b.grid.indexOf(null)]={k,paid:price,v:0}; b.grid=arrange(b.grid); return true; }
 function shop(b,pool,round){
   b.r=round; b._gv=gridValue(b,b.grid);
@@ -128,7 +129,7 @@ function match(N,opts={}){
     if(r===5){ const o5=bots.filter(b=>b.alive).sort((a,b)=>b.hull-a.hull||b.total-a.total); ev.leader5=o5[0]&&o5[0].id; ev.bottom5=o5.slice(Math.ceil(o5.length/2)).map(b=>b.id); }
   }
   const st=bots.slice().sort((a,b)=>(b.alive-a.alive)||(b.alive?b.hull-a.hull:b.outRound-a.outRound)||b.total-a.total);
-  ev.winner=st[0].id; ev.bots=bots.map(b=>({id:b.id,arch:b.arch,cls:b.cls,place:st.indexOf(b)+1,legs:b.legs,bounties:b.bounties,hexHits:b.hexHits,outRound:b.outRound,legPaid:b.legPaid,legKeys:b.legKeys||[],upg:b.upg,nUp:b.nUp||0}));
+  ev.winner=st[0].id; ev.bots=bots.map(b=>({id:b.id,arch:b.arch,cls:b.cls,place:st.indexOf(b)+1,legs:b.legs,bounties:b.bounties,hexHits:b.hexHits,outRound:b.outRound,legPaid:b.legPaid,legKeys:b.legKeys||[],owned:Object.keys(b.owned||{}),fin:b.grid.filter(Boolean).map(g=>g.k),upg:b.upg,nUp:b.nUp||0}));
   ev.spectateRounds=bots.reduce((a,b)=>a+(b.outRound?ev.rounds-b.outRound:0),0)/N;
   return ev;
 }

@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core');  // run from a folder where playwri
   const M=+process.argv[2]||50, N=+process.argv[3]||5, opts=JSON.parse(process.argv[4]||'{}'), page=process.argv[5]||'index.html';
   const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
   const p=await (await b.newContext()).newPage(); p.on('pageerror',e=>console.log('ERR',e.message));
-  await p.goto('http://localhost:8765/'+page); await p.addScriptTag({path:'/home/user/sim/sim.js'});
+  await p.goto((process.env.SJ_URL||'http://localhost:8765/')+page); await p.addScriptTag({path:process.env.SJ_SIM||'/home/user/sim/sim.js'});
   const out=await p.evaluate(({M,N,opts})=>{
     const evs=[]; for(let i=0;i<M;i++) evs.push(SIM.match(N,opts));
     const agg={matches:M,N}, by=(key)=>{ const o={}; for(const e of evs) for(const b of e.bots){ const k=b[key]; o[k]=o[k]||{n:0,win:0,place:0}; o[k].n++; o[k].win+=b.place===1; o[k].place+=b.place; }
@@ -27,6 +27,9 @@ const {chromium}=require('playwright-core');  // run from a folder where playwri
     const own={}; for(const e of evs){ for(const b of e.bots) for(const k of (b.legKeys||[])){ own[k]=own[k]||[0,0]; own[k][0]++; own[k][1]+=b.place===1; } }
     agg.legKeyWinPct=Object.fromEntries(Object.entries(own).map(([k,v])=>[k,Math.round(100*v[1]/v[0])]));
     const wl=evs.map(e=>e.bots.find(b=>b.place===1)); agg.winnerAvgLegs=+(wl.reduce((a,b)=>a+b.legs,0)/M).toFixed(2); agg.allAvgLegs=+(evs.flatMap(e=>e.bots).reduce((a,b)=>a+b.legs,0)/(M*N)).toFixed(2);
+    const mo={},mf={}; for(const e of evs) for(const b of e.bots){ for(const k of b.owned||[]){ mo[k]=mo[k]||[0,0]; mo[k][0]++; mo[k][1]+=b.place===1; } for(const k of new Set(b.fin||[])){ mf[k]=mf[k]||[0,0]; mf[k][0]++; mf[k][1]+=b.place===1; } }
+    agg.modOwnedWinPct=Object.fromEntries(Object.entries(mo).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]).map(([k,v])=>[k,[Math.round(100*v[1]/v[0]),v[0]]]));
+    agg.modFinalWinPct=Object.fromEntries(Object.entries(mf).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]).map(([k,v])=>[k,[Math.round(100*v[1]/v[0]),v[0]]]));
     return agg; },{M,N,opts});
   console.log(JSON.stringify(out));
   await b.close();
