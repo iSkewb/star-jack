@@ -1318,7 +1318,8 @@ function behind(){ if(!RUN.duel) return SOLO_HULL-RUN.hull; const hs=aliveIds().
 const ctxNow=(real)=>({jams:RUN.jamNow||[], first:G.hands===G.handsMax, last:G.hands===1, played:G.handsMax-G.hands, boss:RUN.bossNow||null, prevKey:G.log.length?G.log[G.log.length-1].key:null,
   money:RUN.money, discarded:G.discarded, discardsLeft:G.discards, round:RUN.round, behind:behind(), preview:!real});
 const hasDice=()=>RUN.grid.some(g=>g&&MODS[g.k].rand);
-function toggle(id){ if(G.busy||G.over) return; if(G.sel.has(id)) G.sel.delete(id); else if(G.sel.size<MAX_PLAY) G.sel.add(id); }
+// You can pick your next cards while a hand is still scoring.
+function toggle(id){ if(G.over||!G.hand.some(c=>c.id===id)) return; if(G.sel.has(id)) G.sel.delete(id); else if(G.sel.size<MAX_PLAY) G.sel.add(id); }
 function discard(){
   if(G.busy||G.over||!G.sel.size||G.discards<=0) return;
   G.discarded+=G.sel.size; onDiscard(RUN.grid,G.sel.size); G.hand=G.hand.filter(c=>!G.sel.has(c.id)); G.sel.clear(); G.discards--; draw();
@@ -1381,7 +1382,12 @@ function endRun(){
 }
 
 // ============ SCORE ANIMATION ============
-const wait=n=>document.hidden?Promise.resolve():new Promise(r=>setTimeout(r,ANIM_MS*n*G.speed));   // a hidden window skips the animation instead of stalling
+// Animation pause. Some browsers/app windows throttle setTimeout while the page is still on screen, so a
+// requestAnimationFrame check races the timer and whichever fires first ends the pause. Hidden windows skip it.
+const wait=n=>{ if(document.hidden) return Promise.resolve(); const end=performance.now()+ANIM_MS*n*G.speed;
+  return new Promise(r=>{ let done=false; const fin=()=>{ if(!done){ done=true; r(); } };
+    setTimeout(fin,Math.max(0,end-performance.now()));
+    const tick=()=>{ if(done) return; if(performance.now()>=end) fin(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); };
 function bump(id){ const el=$(id); if(!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 async function animate(st,cards){
   G.played=cards; ANIM={st,T:st.baseT,O:HAND_TYPES[st.key].o,total:null,lit:-1,cell:-1,pop:'',pc:''};
@@ -1572,12 +1578,13 @@ document.addEventListener('keydown',e=>{
 let lastT=performance.now();
 // Safety net: if the screen ever falls behind the game state during a launch (missed render, stalled animation), catch up.
 function playWatchdog(){ if(!RUN||RUN.phase!=='play'||!G) return;
-  if(G.busy){ G.busySince=G.busySince||performance.now(); if(performance.now()-G.busySince>20000){ G.busy=false; ANIM=null; G.played=[]; G.busySince=0; render(); } return; }
+  if(G.busy){ G.busySince=G.busySince||performance.now(); if(performance.now()-G.busySince>12000){ G.busy=false; ANIM=null; G.played=[]; G.busySince=0; render(); } return; }
   G.busySince=0;
   if(!ANIM&&($('played').children.length||$('hand').children.length!==G.hand.length)) render(); }
 function reportErr(e){ console.error(e); const el=$('errToast'); if(!el) return; el.textContent='Glitch: '+((e&&e.message)||e)+' (tell Claude)'; el.style.display='block'; clearTimeout(reportErr.t); reportErr.t=setTimeout(()=>el.style.display='none',8000); }
 window.addEventListener('error',e=>reportErr(e.error||e.message));
 window.addEventListener('unhandledrejection',e=>console.error('unhandled',e.reason));
+(function wdFrame(){ try{ playWatchdog(); }catch(e){} requestAnimationFrame(wdFrame); })();
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&RUN) render(); });
 setInterval(()=>{
   try{ playWatchdog(); }catch(e){}
