@@ -73,7 +73,7 @@ header b{color:var(--yellow);font-size:12px}
 #selBox{min-height:96px}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .offer{display:flex;gap:6px;align-items:flex-start;text-align:left;padding:6px;min-height:76px;font-family:var(--term);font-size:16px;line-height:1.05}
-.offer .spr img.px{width:34px;height:34px}
+.offer .spr img.px{width:32px;height:32px}
 .offer b.n{font-family:var(--pixel);font-size:8px;line-height:1.4;display:block}
 .offer .pr{margin-left:auto;font-family:var(--pixel);font-size:10px;color:var(--yellow)}
 .offer.sold{border-style:dashed;opacity:.35;justify-content:center;align-items:center;font-family:var(--pixel);font-size:9px}
@@ -118,7 +118,7 @@ input{background:#000;color:var(--text);border:2px solid var(--line);border-radi
 .clsopt{display:block;width:100%;text-align:left;margin:6px 0;font-family:var(--term);font-size:19px;padding:10px}
 .clsopt b{font-family:var(--pixel);font-size:10px;color:var(--yellow);display:block;margin-bottom:4px}
 .dk{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed var(--dim);font-size:18px}
-.dk img.px{width:24px;height:24px}
+.dk img.px{width:32px;height:32px}
 .dorder{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.dorder span{border:1px solid var(--dim);padding:1px 5px;font-size:17px}.dorder span.now{border-color:var(--yellow);color:var(--yellow)}.dorder span.done{opacity:.5}
 #listPrice{width:70px}
 h3.org{color:var(--orange)!important}
@@ -135,7 +135,7 @@ h3.org{color:var(--orange)!important}
 .mcard{display:flex;flex-direction:column;gap:3px;text-align:left;padding:6px 7px;min-height:0;font-family:var(--term);font-size:17px;line-height:1.05;position:relative;border-width:2px}
 .mcard.rc{border-color:#5a7a55}.mcard.ru{border-color:var(--cyan)}.mcard.rr{border-color:var(--yellow)}.mcard.rL{border-color:var(--orange);background:#120800}
 .mcard .mtop{display:flex;justify-content:space-between;align-items:flex-start}
-.mcard .spr img.px{width:40px;height:40px}
+.mcard .spr img.px{width:48px;height:48px}
 .mcard b.n{font-family:var(--pixel);font-size:8px;line-height:1.35;color:var(--white)}
 .mcard .tag{font-size:19px;color:var(--text);min-height:20px}.mcard .tag small{font-size:14px;margin-left:2px}
 .mcard .tag img.px,.cell .nm img.px{width:16px;height:16px;vertical-align:-2px}
@@ -1532,13 +1532,6 @@ up_plating:['.KKKKKKKK.','.KWKKKKWK.','.KKCCCCKK.','.KKCWWCKK.','.KKCCCCKK.','.K
 up_purge:['..........','.R......R.','..R....R..','...R..R...','....RR....','...R..R...','..R....R..','.R......R.'],
 up_replicator:['.WWWWW....','.WCCCW....','.WC.WWWWW.','.WCCWCCCW.','.WWWWC.CW.','....WCCCW.','....WWWWW.','..........'],
 };
-const TEMPLATES={
-engine:['....XX....','...XWWX...','...XWWX...','...XXXX...','..XXXXXX..','.XX.XX.XX.','.X..XX..X.','....OO....','...OYYO...','....YY....'],
-fuel:  ['...KKKK...','..KXXXXK..','..KXWXXK..','..KXWXXK..','..KXXXXK..','..KXXXXK..','..KXXXXK..','..KKKKKK..','..k....k..','..........'],
-sensor:['.........W','..XXX...W.','.X...X.W..','X.....XK..','X.....XK..','.X...X.K..','..XXX.KK..','.....KKK..','....kkkkk.','..........'],
-legend:['....YY....','...YXXY...','YYYXWWXYYY','.YXXWWXXY.','..YXXXXY..','..YXYYXY..','.YXY..YXY.','.YY....YY.'],
-cargo: ['..........','.KKKKKKKK.','.KXXXXXXK.','.KXKXXKXK.','.KXXKKXXK.','.KXXKKXXK.','.KXKXXKXK.','.KXXXXXXK.','.KKKKKKKK.','..........'],
-};
 const MOD_COL={booster:'#ff2a2a',burn:'#ff8a00',finalburn:'#ffd400',overdrive:'#ff40c0',squadron:'#a040ff',
   ore:'#ff8a00',ice:'#00e5ff',helium:'#2f6bff',coolant:'#39ff14',
   crystal:'#ff40c0',nav:'#39ff14',beacon:'#ffd400',warp:'#a040ff',relay:'#ff2a2a',
@@ -1546,7 +1539,60 @@ const MOD_COL={booster:'#ff2a2a',burn:'#ff8a00',finalburn:'#ffd400',overdrive:'#
   grudge:'#8a1010',underdog:'#00e5ff',supernova:'#f5f5f5',dice:'#a040ff',laststand:'#ff2a2a',oddorbit:'#2f6bff',hyper:'#f5f5f5',
   mirror:'#00e5ff',crew:'#ff40c0',tractor:'#a040ff',expander:'#2f6bff',bounty:'#ffd400',
   quasar:'#ff2a2a',paradox:'#a040ff',tidal:'#2f6bff',firewall:'#ff2a2a',decoy:'#c0c0c0',horizon:'#123a8f',dyson:'#ff8a00',gravity:'#00e5ff',crown:'#ff40c0',admiral:'#39ff14'};
+// 16x16 hand-drawn sprites. X = item colour, L = light tint, Z = shade, S = light grey.
+const HD={"suits":{"ore":["................","................","......kkkkk.....","...kkkKKKKKkk...","..kKKSSKKKKKKk..","..kKSKKKOKKKKk..",".kKKKKKOOKKKKKk.",".kKKKKKKKKKOKKk.",".kKKOKKKKKOOKKk.",".kKOOKKKKKKKKkk.","..kKKKKKKOKKKk..","..kkKKKKKKKKkk..","....kkkKKKkk....",".......kkk......","................","................"],
+"ice":["................",".......LX.......","....LLLLLXXZ....","...LLLLLLLXZZ...","..LLWWWLLLXXZZ..","..LLWWWLLLXXXZ..","..LLWWWLLLXXXZ..",".LLLLLLLLXXXXZZ.",".XLLLLLLLXXXXZZ.","..XLLLLXXXXXZZ..","..XXXXXXXXXXZZ..","..ZZXXXXXXXZZZ..","...ZZXXXXZZZZ...","....ZZZZZZZZ....",".......ZZ.......","................"],
+"helium":["................","................","..........LLX...",".........WWLXZ..","........LLLLXXZ.","....LLX.XLLLXXZ.","...LLLXZ.XXXXZ..","..LWWLLXZ.ZZZ...",".LLWWLLXXZ......",".LLLLLXXXZ......",".XXLLXXXZZLLX...","..ZXXXXXZ.WLXZ..","...ZXXZZ..LLXZ..","....ZZZ...ZXZZ..","...........Z....","................"],
+"crystal":["................","................","....WWWWWWWW....","...WLLXLLXLLZ...","..WLLXLLLLXLLZ..",".WLLXLLLLLLXLLZ.",".ZZZZZZZZZZZZZZ.","..LLXXXXXXXXZZ..","...LLXXXXXXZZ...","....LLXXXXZZ....",".....LXXXXZ.....","......LXXZ......",".......XZ.......","................","................","................"],
+"junk":["................","................",".............K..","................","........k.......","....k..kKk..O...","...kKk.kSKk.Ok..","....kKKKKKkkk...","...kKSKOKKKk....","..kKKKKKKOKKk...","...kKOKKKKSKk...","....kkKKKKkk....","..............O.",".S..............","................","................"],
+"up_tuner":["................","....YO....YO....","..W.YO....YO.W..",".W..YO....YO..W.","....YO....YO....",".W..YO....YO..W.","....YO....YO....","....YO....YO....","....YO....YO....","....YYYYYYYY....","....OYYYYYYO....",".......YO.......",".......YO.......",".......YO.......",".......YO.......",".......kk......."],
+"up_plating":["................",".SSSSSSSSSSSSSS.",".SWWWWWWKKKKKKS.",".SWCWWWWKKKKCKS.",".SWWWWWWKKKKKKS.",".SWWWWWCCKKKKKS.",".SWWWWCWCCKKKKS.",".SWCWWCCCCKKCKS.",".SWWWWCCCCKKKKS.","..SWWWWCCKKKKS..","...SWWWWKKKKS...","....SWWWKKKS....",".....SWWKKS.....","......SWKS......",".......SS.......","................"],
+"up_purge":["................","................","..RRWWWWWWWWRR..","...RRbbbbbbRR...","...WRRbbbbRRW...","...WbRRbbRRbW...","...WbbRRRRbbW...","...WbbbRRbbbW...","...WbbRRRRbbW...","...WbRRbbRRbW...","...WRRbbbbRRW...","...RRbbbbbbRR...","..RRbbbbbbbbRR..",".RRWbbbbbbbbWRR.","...WWWWWWWWWW...","................"],
+"up_replicator":[".............Y..",".WWWWWWWW...YYY.",".WbbbbbbW....Y..",".WbbbbbbW.......",".WbbbbWWWWWWWW..",".WbbbbWBBBBBBW..",".WbbCCWBBBBBBW..",".WbbbbWBBBBBBW..",".WbbbbWBBBBBBW..",".WbbbbWBBCCBBW..",".WbbbbWBBBBBBW..",".WWWWWWBBBBBBW..","......WBBBBBBW..","......WBBBBBBW..","......WWWWWWWW..","................"]},"mods":{"booster":[".......XX.......","......XXXZ......",".....XXXXXZ.....",".....SKKKKk.....",".....SKCCKk.....",".....SCWCCk.....",".....SKCCKk.....",".....SKKKKk.....",".....SKKKKk.....","....XSKKKKkZ....","...XXSKKKKkZZ...","..XXXXKKKKZZZZ..","..XX..kkkk..ZZ..","......OYYO......",".......OO.......",".......O........"],
+"overdrive":["..Y..........Y..",".....KKKKKK.....","...KKkkkkkkKK...","..KkZZZZZZZZkK..","..KkZXXXXXXZkK..",".KkZXXLLLLXXZkK.",".KkZXLLWWLLXZkK.","YKkZXLWWWWLXZkKY",".KkZXLWWWWLXZkK.",".KkZXLLWWLLXZkK.",".KkZXXLLLLXXZkK.","..KkZXXXXXXZkK..","..KkZZZZZZZZkK..","...KKkkkkkkKK...",".....KKKKKK.....","..Y..........Y.."],
+"ore":["................","...kSSSSS.......",".....KKKKSS.....",".........KKS....","...........KS...",".........ZZKS...","........ZX..KS..",".......ZZ...KS..","......ZX.....KS.",".....ZZ.......S.","....ZX........k.","...ZZ.....kkkk..","..ZX.....kKKOKk.",".ZZ.....kKOKKKKk",".......kKKKKYKKk","........kkKKKkk."],
+"ice":["......KKKK......","....KKKkkKKK....","...KkkkkkkkkK...","...WLXXXXXXZZ...","...WLXXWXXXZZ...","...WLXWWWXXZZ...","...WLXXWXXXZZ...","...WLXXXXXXZZ...","...KkkkkkkkkK...","...WLXXXXXXZZ...","...WLXWXWXXZZ...","...WLXXWXXXZZ...","...WLXWXWXXZZ...","...WLXXXXXXZZ...","...KkkkkkkkkK...","....KKKKKKKK...."],
+"dice":[".............W..","............WMW.","...LLLLLLLLLLW..","..LLXXXXXXXXXXZ.","..LXWWXXXXXXXXZ.","..LXWWXXXXXXXXZ.","..LXXXXXXXXXXXZ.","..LXXXXXWWXXXXZ.","..LXXXXXWWXXXXZ.","..LXXXXXXXXXXXZ.","..LXXXXXXXXWWXZ.","..LXXXXXXXXWWXZ.","..LXXXXXXXXXXXZ.","...XXXXXXXXXXZZ.","....ZZZZZZZZZZ..",".W.............."],
+"nav":["................",".KKKKKKKKKKKKKK.",".KkkkkkkkkkkkkK.",".Kk..........kK.",".Kk.......LL.kK.",".Kk.......XX.kK.",".Kk....LL.XX.kK.",".Kk....XX.XX.kK.",".Kk.LL.XX.XX.kK.",".Kk.XX.XX.XX.kK.",".KkZZZZZZZZZZkK.",".KkkkkkkkkkkkkK.",".KKKKKKKKKKKKKK.","......KkkK......","....KKKKKKKK....","................"],
+"hangar":["................",".KKKKKKKKKKKKKK.","KY.Y.Y.Y.Y.Y.Y.K","K..............K","K...W..........K","K..WLW.........K","K..LXX.........K","K.XXCXX........K","KXXXXXXZ...W...K","KZ.O.O.Z..WLW..K","K.........LXX..K","K........XXCXX.K","K.......XXXXXXZK","K.......Z.O.O.ZK","K..............K","KKKKKKKKKKKKKKKK"],
+"vault":["................",".KKKKKKKKKKKKKK.",".KSSSSSSSSSSSkK.",".KSkkkkkkkkkSkK.",".KSk..XXXX..SkK.",".KSk.X.ZZ.X.SkK.",".KSk.XZWLZX.SKK.",".KSk.XZLLZX.SKK.",".KSk.X.ZZ.X.SkK.",".KSk..XXXX..SkK.",".KSkkkkkkkkkSkK.",".KSSSSSSSSSSSkK.",".KkkkkkkkkkkkkK.",".KKKKKKKKKKKKKK.","..kk........kk..","................"],
+"relay":[".......WW.......","..X....WW....X..",".X..X..KK..X..X.","X..X...KK...X..X","X..X..KSSK..X..X","X..X..K..K..X..X",".X..X.KSSK.X..X.","..X..K.KK.K..X..",".....K.KK.K.....","....KSSSSSSK....","....K..KK..K....","...K..K..K..K...","...K.K....K.K...","..KSSSSSSSSSSK..","..K..........K..",".KK..........KK."],
+"crown":["................",".W.....WW.....W.","WYW...WYYW...WYW",".Y.....YY.....Y.",".YY...YYYY...YY.",".YYY.YYYYYY.YYY.",".YYYYYYYYYYYYYY.",".YCYYYYXXYYYYCY.",".YYYYYXWXXYYYYY.",".YCYYYYXXYYYYCY.",".OOOOOOOOOOOOOO.",".YYYYYYYYYYYYYY.","..OOOOOOOOOOOO..","................","...Y........Y...","..YWY......YWY.."],
+"burn":["....SKKKKKKk....","....SKkkkkKk....","....SKXXXXKk....","....SKXYYXKk....","....SKXXXXKk....","....SKkkkkKk....",".....SKKKKk.....","....SKKKKKKk....","...SKKKKKKKKk...","..SKkkkkkkkkKk..","..YYY.WYYW.YYY..","..OYO.YWWY.OYO..","..OYO.OYYO.OYO..","...O..OYYO..O...",".......OO.......",".......O........"],
+"finalburn":[".......W........","......YW........","......YY..Y.....",".....OYYY.YY....","....OOYWYYYY....","...ROOYWWYYYO...","...ROYYWWWYYO...","..RROYWWWWYYOR..","..ROOYWWWWWYOR..","..ROYYWWWWWYOR..","..ROYYWWWWYYOR..","..RROYYWWYYORR..","...RROYYYYORR...","....RROOOORR....","......RRRR......","................"],
+"grudge":["................","......XXXX......","..XX..XLLX..XX..","..XXXXXLLXXXXX..","...XXLLLLLLXX...",".XXXLWLLLLWLXXX.",".XXLLLWLLWLLLXX.","XXXLLRRLLRRLLXXX","XXXLLLLLLLLLLXXX",".XXLLLLLLLLLLXX.",".XXLLLWWWWLLLXX.","..XXLWLLLLWLXX..","...XXLLLLLLXX...","..XXXXXLLXXXXX..","..XX..XLLX..XX..","......XXXX......"],
+"underdog":["................","............Y...","...........YYY..","..........YYYYY.","...........YYY..","...........YYY..","....W......YYY..","...WLW.....YYY..","...LXX.....YYY..","..XXCXX.........",".XXXXXXX........","XXXXXXXXZ.......","XX.XXX.XZ.......","Z..O.O..Z.......","...Y.Y..........","................"],
+"supernova":[".......OO.......",".......YY.......","..R....YY....R..","...O...YY...O...","....O.YYYY.O....",".....YYWWYY.....","....YYWWWWYY....","OYYYYWWWWWWYYYYO","OYYYYWWWWWWYYYYO","....YYWWWWYY....",".....YYWWYY.....","....O.YYYY.O....","...O...YY...O...","..R....YY....R..",".......YY.......",".......OO......."],
+"squadron":["................",".......W........","......LXL.......",".....XXXXX......",".....X.O.X......","................","....Z......Z....","...Z........Z...","..Z..........Z..","..W..........W..",".LXL........LXL.","XXXXX......XXXXX","X.O.X......X.O.X","................",".......YY.......","................"],
+"quasar":[".......XX.......",".......XX.......",".......LL.......",".......LL.......",".......LL.......","......YYYY......","...ZZYYWWYYZZ...",".ZXXXYWWWWYXXXZ.",".ZXXXYWWWWYXXXZ.","...ZZYYWWYYZZ...","......YYYY......",".......LL.......",".......LL.......",".......LL.......",".......XX.......",".......XX......."],
+"paradox":["................","................","........Y.......",".......YWY......","...XXX..Y.LLL...",".XXXXXXXLLLLLLL.",".XX...XXLL...LL.",".X....WWL.....L.",".X.....WW.....L.",".XX...XXWW...LL.",".XXXXXXXLLLLLLL.","...XXX....LLL...","................","................","................","................"],
+"tidal":["................",".........W..SS..","...........SSKK.","......LX...SKKk.","....LLLLXZ..kk..","...LWLLLXX......","..LWWWLLLXXZ....","..LLWWLLLXXZ....",".LZZLZZLZZXZZ...",".XLLLLLLXXXZZ...","..XXLLXXXXXZ....","..ZZXZZXZZZZ....","...ZXXXXXZZ.....","....ZZXZZZ......","......ZZ........","................"],
+"horizon":["................","................","................",".......WW.......",".....WLXXLW.....","....WX....XW....","..OOL......LOO..","OOYLX......XLYOO","OOYLX......XLYOO","..OOL......LOO..","....LX....XL....",".....LLXXLL.....",".......LL.......","................","................","................"],
+"dyson":[".......CB.......",".CB....Bb....CB.",".Bb...Z.Z.Z..Bb.","...........Z....","......OOOO..Z...",".....OYWYYO..Z..","..Z.OYWWWYYO....","CB..OWWWWYYO.ZCB","BbZ.OYWWYYYO..Bb","....OYYYYYYO.Z..","..Z..OYYYYO.....","...Z..OOOO......","....Z...........",".CB..Z.Z.Z...CB.",".Bb....CB....Bb.",".......Bb......."],
+"gravity":[".......ZZ.......","....ZZ..........",".......XX.......","..Z.XX....XX....","....X......X....",".Z....LLLZ......","..X..LWLLXZ..X..","..X..LLLLXZ..X.Z","Z.X..LLLXXZ..X.Z","..X..ZXXXXZ..X..",".Z....ZZZZ....Z.","....X......X..Z.","....XX....XX....",".......XX...Z...",".....Z....Z.....",".......Z........"],
+"admiral":[".Y..............","YWY.............",".SXLLLLLLLLL....",".SXLXXXXXXXXXL..",".SXXXXXWXXXXXX..",".SXXXXWWWXXXXX..",".SXXXXXWXXXXXX..",".SXXXXXXXXXXXZ..",".SXZZXXXXXZZ....",".S..ZZZZZ.......",".S..............",".S..............",".S..............",".S..............","KSKK............","KKKKk..........."],
+"laststand":["..SSSSSSSSSSSS..","...k........k...","...k........k...","....k......k....",".....k....k.....","......kXXk......",".......XX.......",".......kk.......","......k.Xk......",".....k..X.k.....","....k...X..k....","...k...LXX..k...","...k..LXXXX.k...","...kLXXXXXXZk...","..SSSSSSSSSSSS..","................"],
+"coolant":["................","................","SXXXLXXXLXXXLXZ.","SZZZZZZZZZZZZLZ.",".............LZ.",".............LZ.",".XXXLXXXLXXXLXZ.",".LXZZZZZZZZZZLZ.",".LX.............",".LX.............",".XXXLXXXLXXXLXSS",".LXZZZZZZZZZZZSS",".....W.W.W......","......WCW.......",".....W.W.W......","................"],
+"beacon":["..Y....WW....Y..","...Y..YWWY..Y...",".....YWWWWY.....","YYY..YWWWWY..YYY",".....SKKKKS.....","....SKKKKKKS....",".....XXXXXX.....",".....SSSSSS.....",".....XXXXXX.....","....SSSSSSSS....","....XXXXXXXX....","....SSSSSSSS....","...XXXXXXXXXX...","...SSSSSSSSSS...","..KKKKKKKKKKKK..","................"],
+"warp":["................",".....X..........","...XX..XXX......","...X.XXX..XX....","..X.XX.XXX.XX...","..X.XLXX..XXXX..",".X.X.L.WWL.X.X..",".X.X.LWWWWL.XXX.",".XXX.LWWWWL.X.X.","..X.X.LWW.L.X.X.","..XXXX..XXLX.X..","...XX.XXX.XX.X..","....XX..XXX.X...","......XXX..XX...","..........X.....","................"],
+"oddorbit":["................",".............W..",".............SS.",".......LX.......",".....LLLLXZ.....","....LWWLLXXZ....","..ZZLWWLLXXZZZ..","ZZ.LLLLLLXXXZ.ZZ","Y..XLLLLXXXZZ..Y","OO..XXXXXXXZ..OY",".OOOYYXXXXYYOOO.","....OOOOOOOO....",".......ZZ.......","................","................","................"],
+"hyper":["................",".......ZZZZZ....","................","....kkkkk.......","........XX......",".ZZZZZZZLXXX....",".........XXXXX..","CCCCCCCCCXXCCXXW",".........XXXXX..","..ZZZZZZLXXX....","........XX......","...kkkkkk.......","................","......ZZZZZ.....","................","................"],
+"mirror":[".......KK.......",".......SC.......",".......SC.......",".......SC.......",".......SW.......",".X...X.SC.L...L.","..XXX..SC..LLL..",".XWXWX.SC.LWLWL.",".XXXXX.SW.LLLLL.",".X.X.X.SC.L.L.L.",".......SC.......",".......SC.......",".......SW.......",".......SC.......",".......SC.......",".......KK......."],
+"decoy":["................",".......W........","......WLW.......","......LXX.......",".....XXCXX......","....XXRXXXX.....","...XXRXXXXXZ....","...XR.RXX.XZ....","...Z.......Z....",".......Kk.......",".......Kk.......",".......Kk.......",".......Kk.......",".......Kk.......","....KKKKKKKK....","...kkkkkkkkkk..."],
+"clamp":["................",".SKS........SKS.",".SKK........KKS.",".SK..........KS.",".SKWWWWWWWWWWKS.",".SKWCCCWWCCCWKS.",".SKWCCCWWCCCWKS.",".SKWCCCWWCCCWKS.",".SKWCBCWWCBCWKS.",".SKWCCCWWCCCWKS.",".SKWCCCWWCCCWKS.",".SKWWWWWWWWWWKS.",".SK..........KS.",".KKKKKKKKKKKKKK.",".SSkSSkSSkSSkSS.","................"],
+"drone":["................","SSSSSS....SSSSSS","..KK........KK..","..LLLLLLLLLLLL..","..XXXXXWXXXXXX..","..XXZXXCCXXZXX..","..XXXXXXXXXXXX..","..ZZZZZZZZZZZZ..",".......KK.......",".......KK.......",".....SS..SS.....",".....S....S.....",".......kKk......","......kKOKk.....",".......kkk......","................"],
+"crew":[".............R..",".....SSSSSS..K..","....SKKKKKKS....","...SKKKKKKKKS...","..SKKKKKKKKKKS..","..SKKXXXXXXKKS..",".SKKXWLLXXXXKKS.",".SKXXXLXXXXXXKS.",".SKXXXXXXXXXXKS.","..SKXXXXXXXXKS..","..SKKXXXXXXKKS..","...SKKKKKKKKS...","....SKKKKKKS....","....KSSSSSSK....","...XXXXYYXXXX...","...ZZZZZZZZZZ..."],
+"tractor":[".....LLLLLL.....","...XXXXXXXXXX...","..XXWXXWXXWXXX..","...ZZZZZZZZZZ...","........L.......",".......L.L......","......L.L.......",".....L.L.L......","......L.L.L.....",".....Z.Z.Z.Z....","....ZWWWWWW.....","...Z.WCCCCWZ....","....ZWCWWCW.Z...","...Z.WCCCCWZ.Z..","..Z.ZWWWWWW.Z.Z.","................"],
+"expander":[".......YY.......","......YYYY......",".......YY.......","................","....SSSSSSSS....","....SZXXXXZS....",".Y..SXZXXZXS..Y.","YYY.SXXZZXXS.YYY","YYY.SXXZZXXS.YYY",".Y..SXZXXZXS..Y.","....SZXXXXZS....","....SSSSSSSS....","................",".......YY.......","......YYYY......",".......YY......."],
+"bounty":[".......RR.......","....RR.RR.RR....","...R...RR...R...","..R..........R..",".R...OOYYOO...R.",".R..OYYYOYYO..R.","....OYWOOOYO....","RRR.YYWOOYYY.RRR","RRR.YYYWOYYY.RRR","....OYYYOOYO....",".R..OYYOOOYO..R.",".R...OOYYOO...R.","..R..........R..","...R...RR...R...","....RR.RR.RR....",".......RR......."],
+"manifold":[".......SS.......",".....SSSSSS.....","..KKKSSSSSSKKK..","..KWWkkkkkkWWK..","..KWWWWXWWWWWK..","..KWXWXWSSSSWK..","..KWWXWWWWWWWK..","..KWWWWXWWWWWK..","..KWXWXWSSSSWK..","..KWWXWWWWWWWK..","..KWWWWWWWWWWK..","..KWRWRWSSSSWK..","..KWRRWWWWWWWK..","..KWWW.WWWWWWK..","..KWWWWWWWWWWK..","..KKKKKKKKKKKK.."],
+"salvage":["......LLLL......","....LXXXXXXL....","...LXXX..XXXL...","...XX......XX...","..XXX......XXX..","..XX........XX..","..XZ........ZX..","..XZ........ZX..","..XZ........ZX..","..XZ........ZX..","..XZ........ZX..","..SS...Y..Y.SS..","..SS..O.Y...SS..",".......Y.O......",".....Y..Y.......","................"],
+"firewall":["................",".......Y........",".......YO..Y....","...Y...YO..YO...","...YOY.OOY.OO.Y.",".Y.OOOOOOOOOOYOO",".OOOOOOOOOOOOOOO",".OOOOOOOOOOOOOOO","ZXXXZXXXZXXXZXXX","ZLLLZLLLZLLLZLLL","XXZXXXZXXXZXXXZX","XXZXXXZXXXZXXXZX","ZXXXZXXXZXXXZXXX","ZXXXZXXXZXXXZXXX","XXZXXXZXXXZXXXZX","XXZXXXZXXXZXXXZX"],
+"helium":["................","......SSSS......","......KKKK......","....SSSSSSSS....","....KLXXXXZK....","....KLXWXXZK....","....KLXWWXZK....","....KLXXXXZK....","....KLXXXWWK....","....KLWXXWZK....","....KLXXXXZK....","....KLXXWXZK....","....KLXWXXZK....","....KLXXXXZK....","....SSSSSSSS....","....kkkkkkkk...."],
+"crystal":["................","....SSSSS.......","...SSZZZSS......","..SZZXXXZZS.....",".SSZWWLXXZSS....",".SZXLLLXXXZS....",".SZXLLLXXXZS....",".SZXXXXXXXZS....",".SSZXXXXXZSS....","..SZZXXXZZS.....","...SSZZZSSSk....","....SSSSS.KKk...","...........KKk..","............KKk.",".............KKk","..............K."]}};
 const SPR={};
+const tint=(hex,a)=>'#'+hex.slice(1).match(/../g).map(c=>{const v=parseInt(c,16);return Math.round(v+(255-v)*a).toString(16).padStart(2,'0')}).join('');
+const hdPal=X=>({...PAL,S:'#c0c0c0',X,L:tint(X,.5),Z:shade(X)});
 function spriteURL(rows,pal){
   const w=Math.max(...rows.map(r=>r.length)), h=rows.length, sz=Math.max(w,h), c=document.createElement('canvas'), x=c.getContext('2d');
   c.width=c.height=sz; const ox=(sz-w)>>1, oy=(sz-h)>>1;
@@ -1564,8 +1610,8 @@ function modSprite(k){ const r=seedRng('sj-'+k), W=10, H=10, half=5, leg=MODS[k]
   if(leg){ g[0]=['.','Y','.','.','Y','Y','.','.','Y','.']; }
   return g.map(r=>r.join('')); }
 function buildSprites(){
-  for(const [k,rows] of Object.entries(SPRITES)) SPR[k]=spriteURL(rows,PAL);
-  for(const k in MODS) SPR['m_'+k]=spriteURL(modSprite(k),{...PAL,X:MOD_COL[k]||'#39ff14',Z:shade(MOD_COL[k]||'#39ff14')});
+  for(const [k,rows] of Object.entries(SPRITES)) SPR[k]=HD.suits[k]?spriteURL(HD.suits[k],hdPal(SUIT_COL[k]||'#39ff14')):spriteURL(rows,PAL);
+  for(const k in MODS){ const X=MOD_COL[k]||'#39ff14'; SPR['m_'+k]=spriteURL(HD.mods[k]||modSprite(k),HD.mods[k]?hdPal(X):{...PAL,X,Z:shade(X)}); }
 }
 const px=k=>SPR[k]?`<img class="px" src="${SPR[k]}" alt="">`:'';
 function startStars(){
