@@ -140,6 +140,10 @@ h3.org{color:var(--orange)!important}
   #shopPane{width:500px} #side{width:360px} #side:empty{display:none}
   .offers#offers{grid-template-columns:1fr 1fr}
 }
+/* wide desktop: pilots live at the top of the right column, shop gets 3 columns */
+@media (min-width:1100px){ #side #pilotsBox{margin-top:0} #side>.box,#side>details{margin-top:0} #side{display:flex;flex-direction:column;gap:10px} }
+@media (min-width:1700px) and (min-height:940px){ #run{zoom:1.25} }
+@media (min-width:1380px){ #shopPane{width:640px} .offers#offers,.offers#upOffers{grid-template-columns:1fr 1fr 1fr} }
 /* module cards: rarity = border colour, type = coloured corner tab */
 .mcard{display:flex;flex-direction:column;gap:3px;text-align:left;padding:6px 7px;min-height:0;font-family:var(--term);font-size:17px;line-height:1.05;position:relative;border-width:2px}
 .mcard.rc{border-color:#5a7a55}.mcard.ru{border-color:var(--cyan)}.mcard.rr{border-color:var(--yellow)}.mcard.rL{border-color:var(--orange);background:#120800}
@@ -619,6 +623,10 @@ function resolveDuels(round,pairs,scores,ghostFor){
 
 // ============ UI STATE ============
 const $=id=>document.getElementById(id);
+// desktop: move the Pilots box into the right-hand column so the screen is balanced
+{ const mq=matchMedia('(min-width:1100px)');
+  const place=()=>{ const pb=$('pilotsBox'); if(!pb) return; if(mq.matches) $('side').prepend(pb); else $('leftCol').appendChild(pb); };
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',place):place(); mq.addEventListener('change',place); }
 const SUIT_COL={ore:'#ff8a00', ice:'#00e5ff', crystal:'#ff40c0', helium:'#2f6bff', junk:'#4a4a4a'};
 const TYPE_NAME={engine:'Engine', fuel:'Fuel', sensor:'Sensor', cargo:'Cargo'};
 const RAR_NAME={c:'common', u:'uncommon', r:'rare', L:'legendary'};
@@ -1343,7 +1351,7 @@ function render(){
   const play=['play','result','waiting','reveal'].includes(RUN.phase);
   $('run').classList.toggle('playing',play);
   $('shopPane').style.display=play?'none':'block'; $('playPane').style.display=play?'block':'none'; $('selBox').style.display=play?'none':'block';
-  $('side').style.display=play?'none':'block'; renderDuel();
+  $('side').style.display=play?'none':''; renderDuel();
   // header
   const target=targetFor(RUN.round);
   $('rnd').textContent=RUN.duel?String(RUN.round):`${RUN.round}/${ROUNDS}`; $('hullN').textContent=RUN.hull;
