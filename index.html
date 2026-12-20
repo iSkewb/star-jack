@@ -207,6 +207,7 @@ h3.org{color:var(--orange)!important}
   <details class="box"><summary>▶ MODULE CATALOG</summary><table class="cat" id="catalog" style="margin-top:8px"></table></details>
 </div>
 
+<div id="errToast" style="display:none;position:fixed;left:8px;bottom:8px;z-index:99;background:#300;border:1px solid var(--red);color:var(--red);padding:4px 8px;font-size:15px;max-width:60vw"></div>
 <div id="run" style="display:none">
   <header>
     <span>ROUND <b id="rnd">1</b></span>
@@ -1332,7 +1333,7 @@ async function launch(cards){
   if(G.over) return;   // the round was closed (duel deadline) while this hand was scoring
   G.score+=st.total; G.log.push(st); G.busy=false;
   if(!RUN.bestHand||st.total>RUN.bestHand.total) RUN.bestHand={total:st.total,name:st.name,round:RUN.round};
-  pubLive(); draw(); if(canStake()) SFX.tick(); render(); bump('score');
+  try{ pubLive(); }catch(e){ reportErr(e); } draw(); try{ if(canStake()) SFX.tick(); }catch(e){} render(); bump('score');
   if(G.hands<=0||!G.hand.some(c=>!isJunk(c))) endRound();
 }
 async function autoPlay(){ const g=G; g.auto=true; g.speed=0.35; g.sel.clear();
@@ -1380,7 +1381,7 @@ function endRun(){
 }
 
 // ============ SCORE ANIMATION ============
-const wait=n=>new Promise(r=>setTimeout(r,ANIM_MS*n*G.speed));
+const wait=n=>document.hidden?Promise.resolve():new Promise(r=>setTimeout(r,ANIM_MS*n*G.speed));   // a hidden window skips the animation instead of stalling
 function bump(id){ const el=$(id); if(!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 async function animate(st,cards){
   G.played=cards; ANIM={st,T:st.baseT,O:HAND_TYPES[st.key].o,total:null,lit:-1,cell:-1,pop:'',pc:''};
@@ -1569,7 +1570,17 @@ document.addEventListener('keydown',e=>{
 
 // ============ TIMERS (play timer pauses while a hand is scoring) ============
 let lastT=performance.now();
+// Safety net: if the screen ever falls behind the game state during a launch (missed render, stalled animation), catch up.
+function playWatchdog(){ if(!RUN||RUN.phase!=='play'||!G) return;
+  if(G.busy){ G.busySince=G.busySince||performance.now(); if(performance.now()-G.busySince>20000){ G.busy=false; ANIM=null; G.played=[]; G.busySince=0; render(); } return; }
+  G.busySince=0;
+  if(!ANIM&&($('played').children.length||$('hand').children.length!==G.hand.length)) render(); }
+function reportErr(e){ console.error(e); const el=$('errToast'); if(!el) return; el.textContent='Glitch: '+((e&&e.message)||e)+' (tell Claude)'; el.style.display='block'; clearTimeout(reportErr.t); reportErr.t=setTimeout(()=>el.style.display='none',8000); }
+window.addEventListener('error',e=>reportErr(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>console.error('unhandled',e.reason));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&RUN) render(); });
 setInterval(()=>{
+  try{ playWatchdog(); }catch(e){}
   const t=performance.now(), dt=(t-lastT)/1000; lastT=t;
   if(room&&ROOM&&room.host===ME&&room.state==='play') hostTick();
   if(RUN&&RUN.duel){ if(RUN.phase==='play'&&G&&!G.over&&!G.auto&&!G.busy){ G.timeLeft-=dt; if(G.timeLeft<=0) autoPlay(); } renderTime(); renderAucTime(); return; }
