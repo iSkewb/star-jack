@@ -596,7 +596,7 @@ function sealedWinner(bids,min,hullOf){
 const BOUNTY_FROM = 3;
 const HT=k=>`${HAND_TYPES[k].n} (${HAND_TYPES[k].p})`;
 const BOUNTIES = {   // ok(st,b) is checked on every hand you launch; the first pilot to land it claims the cash, paid at the reveal
-  fleet:   {pay:9,  d:b=>`First to play a ${SUIT_NAME[b.s]} ${HT('flush')}`, ok:(st,b)=>has(st,'flush')&&st.scoring.every(c=>c.s===b.s)},
+  fleet:   {pay:9,  d:b=>`First to play ${/^[AEIOU]/i.test(SUIT_NAME[b.s])?'an':'a'} ${SUIT_NAME[b.s]} ${HT('flush')}`, ok:(st,b)=>has(st,'flush')&&st.scoring.every(c=>c.s===b.s)},
   full:    {pay:8,  d:()=>`First to play a ${HT('full')}`, ok:st=>st.key==='full'},
   trio:    {pay:5,  d:()=>`First to play a ${HT('trio')} or Four of a Kind`, ok:st=>st.key==='trio'||st.key==='quad'},
   straight:{pay:6,  d:()=>`First to play a ${HT('straight')}`, ok:st=>has(st,'straight')},
@@ -916,10 +916,10 @@ function renderStandings(){ // build off-screen, then only touch the DOM when so
   OF.innerHTML=`<table class="hist">${st.map((p,i)=>`<tr class="${p.id===ME?'yel':''}"><td>${i+1}. ${esc(p.name)}</td><td class="r">${p.alive?`hull ${p.hull}`:`<span class="neg">out R${p.outRound}</span>`}</td><td class="r help">${fmt(p.total)}</td></tr>`).join('')}</table>
     <div class="help" style="margin-top:6px">${final?`${R.n||0} rounds played.`:`Round ${R.n} · ${R.phase}.`} Right column: total score.</div>`;
   if(final){ const S=p=>p.stats||{}, top=(f)=>st.slice().sort((a,b)=>f(b)-f(a))[0];
-    const big=top(p=>S(p).best||0), hx=top(p=>S(p).hexCast||0), bh=top(p=>S(p).bounties||0);
-    OF.innerHTML+=`<table class="hist" style="margin-top:10px;font-size:17px"><tr class="help"><td>Pilot</td><td class="r">Wins</td><td class="r">Best hand</td><td class="r">Bnty</td><td class="r">Hex</td></tr>`+
-      st.map(p=>`<tr><td>${esc(p.name)}${S(p).leg?`<br><small style="color:var(--orange)">${esc(S(p).leg)}</small>`:''}</td><td class="r">${S(p).wins||0}</td><td class="r yel">${fmt(S(p).best||0)}</td><td class="r">${S(p).bounties||0}</td><td class="r">${S(p).hexCast||0}/${S(p).hexTaken||0}</td></tr>`).join('')+`</table>
-      <div class="help" style="margin-top:6px">${S(big).best?`Biggest hand: <b class="yel">${esc(big.name)}</b> (${fmt(S(big).best)}, ${esc(S(big).bestName)}). `:''}${S(hx).hexCast?`Most hexes cast: <b class="mg">${esc(hx.name)}</b>. `:''}${S(bh).bounties?`Bounty hunter: <b class="yel">${esc(bh.name)}</b>.`:''} Hex = cast/taken.</div>`; }
+    const big=top(p=>S(p).best||0), hx=top(p=>S(p).hexCast||0), bh=top(p=>S(p).bounties||0), shx=st.some(p=>S(p).hexCast||S(p).hexTaken);
+    OF.innerHTML+=`<table class="hist" style="margin-top:10px;font-size:17px"><tr class="help"><td>Pilot</td><td class="r">Wins</td><td class="r">Best hand</td><td class="r">Bnty</td>${shx?'<td class="r">Hex</td>':''}</tr>`+
+      st.map(p=>`<tr><td>${esc(p.name)}${S(p).leg?`<br><small style="color:var(--orange)">${esc(S(p).leg)}</small>`:''}</td><td class="r">${S(p).wins||0}</td><td class="r yel">${fmt(S(p).best||0)}</td><td class="r">${S(p).bounties||0}</td>${shx?`<td class="r">${S(p).hexCast||0}/${S(p).hexTaken||0}</td>`:''}</tr>`).join('')+`</table>
+      <div class="help" style="margin-top:6px">${S(big).best?`Biggest hand: <b class="yel">${esc(big.name)}</b> (${fmt(S(big).best)}, ${esc(S(big).bestName)}). `:''}${S(hx).hexCast?`Most hexes cast: <b class="mg">${esc(hx.name)}</b>. `:''}${S(bh).bounties?`Bounty hunter: <b class="yel">${esc(bh.name)}</b>.`:''}${shx?' Hex = cast/taken.':''}</div>`; }
   const ghostOK=!final&&RUN&&RUN.out&&R.phase==='shop'&&RUN.ghostHexed!==R.n;
   if(ghostOK) OF.innerHTML+=`<div class="note" style="margin-top:10px;border-color:var(--magenta);color:var(--magenta)">GHOST HEX · once per round, free: drop ${JUNK_N} debris cards into a pilot's deck<div class="row" style="margin-top:6px">${aliveIds().map(id=>`<button data-act="ghex" data-id="${id}">${pname(id)}</button>`).join('')}</div></div>`;
   OB.innerHTML=`<button data-act="home">Leave</button>`+(!final&&R.phase==='reveal'?nextRoundBtn().replace('<br>',''):'')+(!final&&R.phase==='shop'&&room.host===ME?`<button data-act="forceLaunch" title="Start the launch even if not everyone is ready">Force launch</button>`:'');
@@ -1465,7 +1465,7 @@ function renderShop(){
     const grown=m.grows?`<br><span class="cy">Grown so far: +${s.v||0}</span>`:m.mirror&&i%GRID_COLS<GRID_COLS-1&&RUN.grid[i+1]?`<br><span class="cy">Copying: ${MODS[RUN.grid[i+1].k].n}</span>`:'';
     $('selBox').innerHTML=`<h3>Slot ${i+1} · ${TYPE_NAME[m.ty]}</h3>${modLine(s.k)}<div class="help" style="margin:6px 0">${m.d}${extra}${grown}</div>
       <div class="row"><button data-act="sell">Scrap +$${scrapValue(s,RUN.cls)}</button><span class="help">Tap another slot to move or swap. Blue = neighbours.</span></div>
-      ${RUN.duel?`<div class="row" style="margin-top:6px"><button data-act="lp" data-d="-1">−</button><b class="yel">$${RUN.listPrice||s.paid}</b><button data-act="lp" data-d="1">+</button><button data-act="list" style="border-color:var(--cyan);color:var(--cyan)">List on dock</button></div>`:''}`;
+      ${RUN.duel&&!quickMode()?`<div class="row" style="margin-top:6px"><button data-act="lp" data-d="-1">−</button><b class="yel">$${RUN.listPrice||s.paid}</b><button data-act="lp" data-d="1">+</button><button data-act="list" style="border-color:var(--cyan);color:var(--cyan)">List on dock</button></div>`:''}`;
   } else $('selBox').innerHTML=`<h3>${RUN.cls?CLASSES[RUN.cls].n:'Your ship'} <small>deck ${RUN.deck.length} cards</small></h3><div class="help">${RUN.flash?`<span class="cy">${RUN.flash}</span><br>`:''}${RUN.cls?`<span class="yel">${CLASSES[RUN.cls].d}</span><br>${CLASS_DECK[RUN.cls]?`<span class="cy">Deck: ${CLASS_DECK[RUN.cls]}</span><br>`:''}`:''}${RUN.round<=1?`You have ${RUN.grid.length} slots; modules fire in order 1→${RUN.grid.length}. Tap a module to inspect, sell or move it.<br>`:''}${RUN.duel?`Losing this round costs <b class="neg">${DMG_BY_ROUND[Math.min(RUN.round,DMG_BY_ROUND.length)-1]} hull</b>${RUN.round<=1?' (−1 if close, +1 if doubled)':''}.`:`Round ${RUN.round} target: <b class="yel">${fmt(targetFor(RUN.round))}</b>.`}</div>`;
   const pool=poolNow();
   $('offers').innerHTML=RUN.shop.mods.map((k,i)=>{ if(!k) return `<div class="offer sold">BOUGHT</div>`; const m=MODS[k], left=pool[k]||0;
@@ -1561,7 +1561,7 @@ document.addEventListener('click',e=>{ // click, not pointerdown: scrolling the 
     else if(a==='hexk'){ const k=el.dataset.k; if(k==='jam'||k==='blockade') RUN.hexMode=RUN.hexMode===k?null:k; else castHex(k); }
     else if(a==='hexs') castHex('jam',{s:el.dataset.s}); else if(a==='hexb') castHex('blockade',{slot:+el.dataset.i});
     else if(a==='lbid'){ liveBid(); return; } else if(a==='boss'){ pickBoss(+el.dataset.i); return; } else if(a==='bmbuy') buyMarket();
-    else if(a==='list') listModule(); else if(a==='buyl') buyListing(el.dataset.id); else if(a==='cancl') cancelListing(el.dataset.id);
+    else if(a==='list'){ if(!quickMode()) listModule(); } else if(a==='buyl') buyListing(el.dataset.id); else if(a==='cancl') cancelListing(el.dataset.id);
     else if(a==='lp'){ const g=RUN.grid[RUN.sel]; if(g) RUN.listPrice=Math.max(1,(RUN.listPrice||g.paid)+(+el.dataset.d)); }
     else if(a==='pickc') pickCard(+el.dataset.id); else if(a==='picka') applyPick(); else if(a==='pickx') RUN.pick=null;
     else if(a==='sell') sellMod(RUN.sel); else if(a==='reroll') reroll();
