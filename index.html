@@ -344,9 +344,9 @@ function secMult(st,ctx){ const k=SECTOR&&SECTOR.k;
   if(k==='wind'&&ctx&&ctx.first) return 1.5; if(k==='ion'&&ctx&&ctx.last) return 2; return 1; }
 const handsFor=()=>HANDS+(SEC().hands||0);
 // Class starting decks: a few classes swap their 2s and 3s.
-const CLASS_DECK = {miner:'2s and 3s are all Ore.', gambler:'2s are Aces.', interceptor:'2s are 7s, 3s are 8s (easier straights).', freighter:'No 2s or 3s (44 cards).', tank:'2s are 10s.', carrier:'2s are Queens.'};
+const CLASS_DECK = {miner:'2s and 3s are all Ore.', gambler:'2s are Aces.', interceptor:'2s are 7s, 3s are 8s (easier straights).', freighter:'No 2s (48 cards).', tank:'2s and 3s are 10s.', carrier:'2s are Queens.'};
 function newDeck(cls){ const d=[]; let id=0; for(const s of SUITS) for(let r=2;r<=14;r++){ const c={id:id++,r,s,b:0};
-    if(r<=3){ if(cls==='freighter') continue; if(cls==='miner') c.s='ore'; else if(cls==='interceptor') c.r=r+5; else if(r===2) c.r=cls==='gambler'?14:cls==='tank'?10:cls==='carrier'?12:2; }
+    if(r<=3){ if(cls==='freighter'){ if(r===2) continue; } else if(cls==='miner') c.s='ore'; else if(cls==='interceptor') c.r=r+5; else if(cls==='tank') c.r=10; else if(r===2) c.r=cls==='gambler'?14:cls==='tank'?10:cls==='carrier'?12:2; }
     d.push(c); }
   return d; }
 function shuffle(a,rng=Math.random){ for(let i=a.length-1;i>0;i--){ const j=rng()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -421,7 +421,7 @@ const MODS = {
   mirror:   {n:'Mirror Array', tag:'copies the module to its right',   ty:'sensor', rar:'r', cost:8, mirror:1, d:'Copies the module to its right.'},
   relay:    {n:'Signal Relay', tag:'neighbours fire again at half power',   ty:'sensor', rar:'r', cost:9, adj:1, relay:1, d:'Fires each adjacent module a second time at half strength (+20 becomes +10, ×2 becomes ×1.5).'},
   // Cargo
-  clamp:    {n:'Docking Clamp', tag:'+10 OC · Pair',  ty:'cargo', rar:'c', cost:4, d:'+10 Overclock if the hand contains a Pair.', fx:st=>has(st,'pair')?{o:10}:null},
+  clamp:    {n:'Docking Clamp', tag:'+8 OC · Pair',  ty:'cargo', rar:'c', cost:4, d:'+8 Overclock if the hand contains a Pair.', fx:st=>has(st,'pair')?{o:8}:null},
   hangar:   {n:'Twin Hangar', tag:'+16 OC · Two Pair',    ty:'cargo', rar:'c', cost:5, d:'+16 Overclock if the hand contains Two Pair.', fx:st=>has(st,'twopair')?{o:16}:null},
   drone:    {n:'Salvage Drone', tag:'+1 TH per discard, grows',  ty:'cargo', rar:'c', cost:5, grows:1, d:'Gains +1 Thrust for every card you discard, up to +60. Keeps it all match.',
              fx:(st,i,g)=>g.v?{t:g.v}:null},
@@ -533,12 +533,12 @@ const discardsFor=(grid,cls)=>DISCARDS+countMod(grid,'tractor')+(cls==='intercep
 // ============ SHIP CLASSES (Phase 4): pick 1 of 3 at the start ============
 const CLASS_CHOICES = 3;
 const CLASSES = {
-  freighter:  {n:'Freighter',    d:'A 7th module slot (fires last, no neighbours), but 3 less max hull (2 less in solo).', hull:-3, soloHull:-2},
+  freighter:  {n:'Freighter',    d:'A 7th module slot (fires last, no neighbours), but 4 less max hull (2 less in solo).', hull:-4, soloHull:-2},
   interceptor:{n:'Interceptor',  d:'+1 discard every round.'},
   carrier:    {n:'Carrier',      d:'+1 hand size (draw 9 cards), but 1 fewer discard each round.'},
   gambler:    {n:'Gambler',      d:'The shop shows 6 modules, your first reroll each shop is free (later ones $1), and +$2 every payday.', pay:2},
-  miner:      {n:'Mining Barge', d:'+$3 every payday.', pay:3},
-  tank:       {n:'Dreadnought',  d:'+4 max hull (+2 in solo).', hull:4, soloHull:2},
+  miner:      {n:'Mining Barge', d:'+$4 every payday.', pay:4},
+  tank:       {n:'Dreadnought',  d:'+5 max hull (+2 in solo).', hull:5, soloHull:2},
   salvager:   {n:'Salvager',     d:'Modules cost $1 less and scrapping refunds full price.'},
 };
 const slotsFor=cls=>GRID+(cls==='freighter'?1:0);
